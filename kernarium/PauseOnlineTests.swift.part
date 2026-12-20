@@ -1,0 +1,57 @@
+
+// MARK: iDroid: Android kept online
+
+@MainActor
+struct PauseOnlineTests {
+    private func onlineRig() throws -> Rig {
+        let rig = try Rig()
+        rig.settings.run = MediaRunConditions(staysOnline: true)
+        return rig
+    }
+
+    @Test func aGuestThatPlaysNothingRunsOnInSilence() throws {
+        let rig = try onlineRig()
+        rig.controller.didEnterBackground()
+        #expect(rig.controller.phase == .media)
+        #expect(rig.controller.isOnlineInSilence)
+        #expect(rig.controller.guestCanBeAsked)
+        #expect(rig.calls.contains("audio(paused)"))
+        #expect(rig.calls.contains("throttle(true)"))
+        rig.timers.advance(by: 3_600)
+        #expect(rig.controller.phase == .media)
+        #expect(!rig.calls.contains { $0.hasPrefix("quiesce") })
+        rig.controller.willEnterForeground()
+        #expect(rig.controller.phase == .foreground)
+        #expect(rig.calls.contains("release"))
+    }
+
+    @Test func mediaThatEndsLeavesTheGuestOnline() throws {
+        let rig = try onlineRig()
+        rig.leaveWhilePlaying()
+        #expect(!rig.controller.isOnlineInSilence)
+        rig.controller.mediaSessionDidChange(nil)
+        rig.standby()
+        rig.timers.advance(by: 60)
+        #expect(rig.controller.phase == .media)
+        #expect(rig.controller.isOnlineInSilence)
+        #expect(!rig.calls.contains { $0.hasPrefix("quiesce") })
+    }
+
+    @Test func aShutdownAndTheSwitchOffPauseAsBefore() throws {
+        let ending = try onlineRig()
+        ending.settings.run.shuttingDown = true
+        ending.controller.didEnterBackground()
+        #expect(ending.controller.phase == .paused)
+        let off = try Rig()
+        off.controller.didEnterBackground()
+        #expect(off.controller.phase == .paused)
+    }
+
+    @Test func theEndOfOnlinePausesTheGuest() throws {
+        let rig = try onlineRig()
+        rig.controller.didEnterBackground()
+        rig.settings.run.staysOnline = false
+        rig.controller.audioEvent(.interruptionBegan)
+        #expect(rig.controller.phase == .paused)
+    }
+}

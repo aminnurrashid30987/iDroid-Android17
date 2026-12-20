@@ -1,0 +1,29 @@
+# iDroid (Android 17)
+
+A modified version of [Andarium](https://github.com/imxieyi/Kernarium) by imxieyi, which runs
+Android (LineageOS 24) on iPhone and iPad. All of the engine is that project's work. This is an
+unofficial build for personal use and is not supported or endorsed by its author: please do not
+report problems of this version there.
+
+## What is different
+
+- Name, icon and English-only text
+- "Keep Android online": Android runs on behind other apps, and iOS shows its notifications and calls
+- Buttons for Android's notification and quick settings panels
+- A navigation bar nearer to the bottom edge on iPhone
+- A lower frame rate as soon as the device is warm (60) or hot (30)
+- The device locks by itself while nothing plays
+
+`kernarium/rebrand.py` is the whole change to the source: it is applied to the Andarium 1.3 commit
+named in `kernarium/build-app.sh`.
+
+## Build
+
+The workflow builds the app on macOS with Xcode 27.3, around the frameworks and the system image of
+the official Andarium 1.3 IPA. `kernarium/repack.py` then puts those parts back:
+
+    python kernarium/repack.py Andarium-1.3-20.ipa app-kecil.zip iDroid.ipa
+
+## License
+
+GPL-2.0-or-later, as the original.
