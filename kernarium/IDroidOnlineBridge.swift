@@ -40,6 +40,7 @@ final class IDroidOnlineBridge {
             },
             Task { [weak self] in await self?.holdAwake() },
             Task { [weak self] in await self?.watch() },
+            Task { [weak self] in await self?.servePhone() },
         ]
         func observe(_ name: Notification.Name, _ body: @escaping @MainActor (IDroidOnlineBridge) -> Void) {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -173,7 +174,6 @@ final class IDroidOnlineBridge {
     /// connected: one connection stays open.
     private func holdAwake() async {
         var dozeIsOff = false
-        var helperIsIn = false
         while !Task.isCancelled {
             if IDroidOnline.isOn, let runtime, runtime.pause.guestCanBeAsked {
                 let operations = runtime.operations
@@ -181,7 +181,6 @@ final class IDroidOnlineBridge {
                     let result = try? await operations.shell("cmd deviceidle disable all", limit: .seconds(30))
                     dozeIsOff = result?.exitCode == 0
                 }
-                for _ in 0..<3 where !helperIsIn { helperIsIn = await installHelper() }
                 _ = try? await operations.shell("sleep 3000", limit: .seconds(3_100))
             }
             try? await Task.sleep(for: .seconds(2))
@@ -195,6 +194,44 @@ final class IDroidOnlineBridge {
         let result = try? await runtime.operations.shell(command, limit: .seconds(120))
         print("iDroid: helper \(result?.exitCode == 0 ? "ready" : "not installed")")
         return result?.exitCode == 0
+    }
+
+    /// A number called in Android is called by the iPhone, which has the SIM.
+    /// iOS asks the person first. One wait in Android's log, and no polling.
+    private func servePhone() async {
+        for _ in 0..<3 {
+            if await installHelper() { break }
+            try? await Task.sleep(for: .seconds(20))
+        }
+        var since: String?
+        while !Task.isCancelled {
+            guard let runtime, runtime.pause.phase == .foreground, runtime.pause.guestCanBeAsked else {
+                since = nil
+                try? await Task.sleep(for: .seconds(2))
+                continue
+            }
+            if since == nil {
+                let now = try? await runtime.operations.shell("date +%s.%N | cut -c1-14", limit: .seconds(20))
+                since = now?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if let time = since, let command = AndroidHelper.phoneCommand(since: time, wait: 1_500) {
+                let began = ContinuousClock.now
+                let result = try? await runtime.operations.shell(command, limit: .seconds(1_600))
+                if let request = AndroidHelper.phoneRequest(in: result?.text ?? "") {
+                    // Not the same line again.
+                    since = nil
+                    // Asked for long ago, or while the person was away: not now.
+                    if !Task.isCancelled, UIApplication.shared.applicationState == .active {
+                        _ = await UIApplication.shared.open(request.url)
+                    }
+                } else if ContinuousClock.now - began < .seconds(2) {
+                    since = nil
+                }
+            } else {
+                since = nil
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
     }
 
     /// Whether the app in Android took the words.

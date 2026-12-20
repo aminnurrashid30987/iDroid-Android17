@@ -11,7 +11,8 @@ report problems of this version there.
 - "Keep Android online": Android runs on behind other apps, and iOS shows its notifications and calls, and takes
   replies (through `kernarium/helper`, a small app with notification access that iDroid installs in Android)
 - Whole screen survives a moment in which Android is too busy to answer
-- Buttons for Android's notification and quick settings panels
+- One small side key, with Power and Settings only
+- Calls and text messages from Android go to the iPhone and its SIM (the Phone app of `kernarium/helper`)
 - A navigation bar nearer to the bottom edge on iPhone
 - A lower frame rate as soon as the device is warm (60) or hot (30)
 - The device locks by itself while nothing plays

@@ -91,30 +91,55 @@ replace_once(
     '                                .font(.caption)\n'
     '                                .foregroundStyle(.secondary)\n')
 
-# 6. Edges: buttons for Android's panels, and the navigation bar near the bottom.
-shutil.copy(HERE / "IDroidGestures.swift", ROOT / "Andarium/Andarium/Live/IDroidGestures.swift")
-# The strip Android keeps free under its navigation bar: 12 points, not the whole home indicator's 34.
+# 6. Edges: the navigation bar at the bottom, and one small side key with Power and Settings.
+# The strip Android keeps free under its navigation bar: a point, not the home indicator's 34, so that
+# Android's own handle is level with it.
 replace_once(
     ROOT / "Andarium/AndariumCore/Sources/AndariumCore/GuestEdges.swift",
     "width: (guest.width * share).rounded(), height: strip)",
-    "width: (guest.width * share).rounded(), height: min(strip, 12))")
-replace_once(
-    ROOT / "Andarium/Andarium/Live/SessionView.swift",
-    "                .overlay(alignment: .top) {\n                    SessionNoticesOverlay()\n                }\n",
-    "                .overlay(alignment: .top) {\n                    SessionNoticesOverlay()\n                }\n"
-    "                .overlay(alignment: .top) {\n"
-    "                    if model.session.sideKeysOpen, mode == .normal {\n"
-    "                        IDroidPanelBar(\n"
-    "                            notifications: {\n"
-    "                                model.session.sideKeysOpen = false\n"
-    "                                runtime?.statusBar(\"expand-notifications\")\n"
-    "                            },\n"
-    "                            quickSettings: {\n"
-    "                                model.session.sideKeysOpen = false\n"
-    "                                runtime?.statusBar(\"expand-settings\")\n"
-    "                            })\n"
-    "                    }\n"
-    "                }\n")
+    "width: (guest.width * share).rounded(), height: min(strip, 1))")
+keys = ROOT / "Andarium/Andarium/Shared/SideKeys.swift"
+replace_once(keys, """        VStack(spacing: 6) {
+            key(height: 30)
+                .matchedGeometryEffect(id: "power", in: space)
+            key(height: 58)
+                .matchedGeometryEffect(id: "rocker", in: space)
+        }
+""", """        key(height: 34)
+            .matchedGeometryEffect(id: "power", in: space)
+""")
+# The touch area follows the one key, and leaves the rest of the edge to Android's Back.
+replace_once(keys, """            width: ClosedKeysPlacement.size.width, height: ClosedKeysPlacement.size.height,
+            alignment: leading ? .leading : .trailing)
+        .contentShape(Rectangle())
+""", """            width: ClosedKeysPlacement.size.width, height: 60,
+            alignment: leading ? .leading : .trailing)
+        .contentShape(Rectangle())
+""")
+# Recovery has no touch: its Up and Down stay.
+replace_once(keys, """            KeyPair(
+                top: (recovery ? "chevron.up" : "plus", recovery ? String(localized: "Up") : String(localized: "Volume up"), volumeUp),
+                bottom: (recovery ? "chevron.down" : "minus", recovery ? String(localized: "Down") : String(localized: "Volume down"), volumeDown)
+            )
+            .matchedGeometryEffect(id: "rocker", in: space)
+""", """            if recovery {
+                KeyPair(
+                    top: ("chevron.up", String(localized: "Up"), volumeUp),
+                    bottom: ("chevron.down", String(localized: "Down"), volumeDown)
+                )
+            }
+""")
+replace_once(keys, """            SettingsKey(action: settings)
+
+            KeyPair(
+                top: ("arrowtriangle.backward.fill", String(localized: "Back"), back),
+                bottom: ("circle.fill", String(localized: "Home"), home),
+                glyphSize: 16
+            )
+""", """            SettingsKey(action: settings)
+""")
+replace_once(keys, '"Opens Power, volume, Back, Home and Settings"', '"Opens Power and Settings"')
+replace_once(keys, '"Tap for Back, Home and Settings. Hold Power', '"Tap for Power and Settings. Hold Power')
 
 # 7. "Keep Android online": Android runs on behind other apps, and iOS shows its notifications.
 CORE = ROOT / "Andarium/AndariumCore/Sources/AndariumCore"
@@ -372,6 +397,16 @@ replace_once(link, "    /// What `ticket` came to. Nothing happens unless it is 
              "        sending = next\n"
              "        return next\n"
              "    }\n\n"
+             "    /// The question stays without an answer while Android is taken to hold the shape it was about: that\n"
+             "    /// stands, and nothing is announced. False where the reply is to be judged.\n"
+             "    public mutating func letStand(_ ticket: Ticket, after reply: Reply) -> Bool {\n"
+             "        guard let flight = sending, flight == ticket, !again, !goingDown,\n"
+             "              outcome == .told || outcome == .boot, Self.covers(held, flight.request.payload),\n"
+             "              Self.failure(of: reply, for: flight.request) != nil\n"
+             "        else { return false }\n"
+             "        sending = nil\n"
+             "        return true\n"
+             "    }\n\n"
              "    /// What `ticket` came to. Nothing happens unless it is the exchange in flight: this boot, this id.\n")
 shutil.copy(HERE / "EdgesAskAgainTests.swift", TESTS / "EdgesAskAgainTests.swift")
 edges = LIVE / "EdgesRuntime.swift"
@@ -396,7 +431,13 @@ replace_once(edges, "            if link.sending == ticket { overtakeExchange() 
              "                if link.sending == next { run(next) }\n"
              "                return\n"
              "            }\n"
-             "            repeats = 0\n")
+             "            repeats = 0\n"
+             "            if link.letStand(ticket, after: reply) {\n"
+             "                log(\"EDGES: the check failed; the area stands\")\n"
+             "                publish()\n"
+             "                healLater()\n"
+             "                return\n"
+             "            }\n")
 replace_once(edges, "            run(done.next)\n",
              "            run(done.next)\n            if link.outcome == .failed { healLater() }\n")
 replace_once(edges, "    /// Hands what the link stands for to the model.\n",
@@ -407,7 +448,7 @@ replace_once(edges, "    /// Hands what the link stands for to the model.\n",
              "        healing?.cancel()\n"
              "        healing = Task { @MainActor [weak self] in\n"
              "            try? await Task.sleep(for: .seconds(60))\n"
-             "            guard let self, !Task.isCancelled, running, link.outcome == .failed, link.sending == nil else { return }\n"
+             "            guard let self, !Task.isCancelled, running, link.sending == nil else { return }\n"
              "            healings += 1\n"
              "            foreground()\n"
              "        }\n"

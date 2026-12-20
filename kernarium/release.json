@@ -2,7 +2,7 @@
   "version": "1.3.1",
   "build": 21,
   "date": "2026-12-20",
-  "summary": "New: reply to Android messages from iOS notifications. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
+  "summary": "New: reply to Android messages from iOS notifications, and call numbers in Android with the iPhone's own SIM. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
   "whatsNew": [
     {
       "build": 21,
@@ -21,6 +21,18 @@
           "title": "Reply from notifications",
           "text": "With Keep Android online, hold an Android message in iOS notifications to reply to it without opening iDroid. Waiting for messages also uses less battery.",
           "symbol": "arrowshape.turn.up.left.fill"
+        },
+        {
+          "id": "idroid-phone",
+          "title": "Calls with your SIM",
+          "text": "Tap a phone number in Android, or open the Phone app there, and this iPhone makes the call. Text messages open in Messages.",
+          "symbol": "phone.fill"
+        },
+        {
+          "id": "idroid-side-key",
+          "title": "One side key",
+          "text": "The keys on the edge are one small bar, with Power and Settings. Use this device's own buttons for volume.",
+          "symbol": "rectangle.portrait.righthalf.inset.filled"
         },
         {
           "id": "idroid-whole-screen",

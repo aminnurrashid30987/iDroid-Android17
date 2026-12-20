@@ -49,4 +49,22 @@ struct EdgesAskAgainTests {
         rig.finish(next, .unreachable)
         #expect(rig.link.outcome == .failed)
     }
+
+    @Test func aFailedCheckLeavesTheWholeScreen() throws {
+        let rig = LinkRig()
+        let first = try #require(rig.up())
+        rig.finish(first, LinkRig.answer(first))
+        let check = try #require(rig.trigger(LinkRig.housing))
+        let stands = rig.link.letStand(check, after: .unreachable)
+        #expect(stands && rig.link.sending == nil && rig.link.outcome == .told && rig.link.covered(LinkRig.housing))
+        // And the next check is sent as any other.
+        #expect(rig.trigger(LinkRig.housing) != nil)
+    }
+
+    @Test func nothingStandsThatWasNeverThere() throws {
+        let rig = LinkRig()
+        let ticket = try #require(rig.up())
+        let stands = rig.link.letStand(ticket, after: .unreachable)
+        #expect(!stands && rig.link.sending == ticket)
+    }
 }

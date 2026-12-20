@@ -51,6 +51,46 @@ public enum AndroidHelper {
         }
     }
 
+    /// A call or a text message an app in Android wants to make.
+    public struct PhoneRequest: Equatable, Sendable {
+        /// When Android logged it, for the next wait.
+        public var time: String
+        /// `tel:` or `sms:`, made here from a checked number.
+        public var url: URL
+    }
+
+    /// Waits up to `wait` seconds for the next request after `since`.
+    public static func phoneCommand(since: String, wait: Int) -> String? {
+        guard AndroidNotificationList.isTime(since) else { return nil }
+        return "timeout \(wait) logcat -b main -v epoch -T '\(since)' -m 1 -s IDROIDHOST:I"
+    }
+
+    /// The request in what `phoneCommand` printed. A number is digits, and a
+    /// `+` before them: codes that change a SIM's settings (`*`, `#`) are none.
+    public static func phoneRequest(in output: String) -> PhoneRequest? {
+        for line in output.split(whereSeparator: \.isNewline) {
+            guard let mark = line.range(of: " IDROIDHOST: "),
+                  let time = line.split(separator: " ", omittingEmptySubsequences: true).first.map(String.init),
+                  AndroidNotificationList.isTime(time),
+                  let data = Data(base64Encoded: line[mark.upperBound...].trimmingCharacters(in: .whitespaces))
+            else { continue }
+            let parts = String(decoding: data, as: UTF8.self)
+                .split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 3, parts[0] == "tel" || parts[0] == "sms" else { continue }
+            let number = parts[1].filter { !" -().\u{00A0}".contains($0) }
+            let digits = number.hasPrefix("+") ? number.dropFirst() : number[...]
+            guard (2...20).contains(digits.count), digits.utf8.allSatisfy({ (48...57).contains($0) }) else { continue }
+            var address = "\(parts[0]):\(number)"
+            if parts[0] == "sms", !parts[2].isEmpty,
+               let body = parts[2].addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
+                address += "&body=\(body)"
+            }
+            guard let url = URL(string: address) else { continue }
+            return PhoneRequest(time: time, url: url)
+        }
+        return nil
+    }
+
     private static func coded(_ words: String) -> String {
         Data(words.utf8).base64EncodedString()
     }
