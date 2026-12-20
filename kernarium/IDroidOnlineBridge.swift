@@ -41,6 +41,7 @@ final class IDroidOnlineBridge {
             Task { [weak self] in await self?.holdAwake() },
             Task { [weak self] in await self?.watch() },
             Task { [weak self] in await self?.servePhone() },
+            Task { [weak self] in await self?.limitApps() },
         ]
         func observe(_ name: Notification.Name, _ body: @escaping @MainActor (IDroidOnlineBridge) -> Void) {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -194,6 +195,34 @@ final class IDroidOnlineBridge {
         let result = try? await runtime.operations.shell(command, limit: .seconds(120))
         print("iDroid: helper \(result?.exitCode == 0 ? "ready" : "not installed")")
         return result?.exitCode == 0
+    }
+
+    /// Once at each leave, the apps that are not for chat go to rest.
+    private func limitApps() async {
+        let defaults = UserDefaults.standard
+        let limited = "idroid.appsAreLimited"
+        var done = false
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(3))
+            guard let runtime, runtime.pause.guestCanBeAsked else { continue }
+            let wanted = IDroidOnline.isWanted
+                && (defaults.object(forKey: IDroidLimitAppsRow.key) as? Bool ?? true)
+            if !wanted {
+                done = false
+                if defaults.bool(forKey: limited),
+                   let result = try? await runtime.operations.shell(BackgroundApps.liftCommand, limit: .seconds(120)),
+                   result.exitCode == 0 {
+                    defaults.set(false, forKey: limited)
+                }
+            } else if runtime.pause.phase != .media {
+                done = false
+            } else if !done {
+                done = true
+                defaults.set(true, forKey: limited)
+                let result = try? await runtime.operations.shell(BackgroundApps.limitCommand, limit: .seconds(180))
+                print("iDroid: background apps \(result?.exitCode == 0 ? "limited" : "not limited")")
+            }
+        }
     }
 
     /// A number called in Android is called by the iPhone, which has the SIM.

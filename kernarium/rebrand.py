@@ -148,6 +148,7 @@ LIVE = ROOT / "Andarium/Andarium/Live"
 SHARED = ROOT / "Andarium/Andarium/Shared"
 shutil.copy(HERE / "AndroidNotificationList.swift", CORE / "AndroidNotificationList.swift")
 shutil.copy(HERE / "AndroidNotificationListTests.swift", TESTS / "AndroidNotificationListTests.swift")
+shutil.copy(HERE / "BackgroundApps.swift", CORE / "BackgroundApps.swift")
 shutil.copy(HERE / "AndroidHelper.swift", CORE / "AndroidHelper.swift")
 shutil.copy(HERE / "AndroidHelperTests.swift", TESTS / "AndroidHelperTests.swift")
 helper = base64.b64encode((HERE / "helper/iDroidHelper.apk").read_bytes()).decode()
@@ -261,11 +262,11 @@ replace_once(LIVE / "LiveRuntime.swift", "            edges.androidIsUp()\n     
 replace_once(LIVE / "LiveRuntime.swift", "        endMedia()\n        runStop = nil\n",
              "        endMedia()\n        IDroidOnlineBridge.shared.stop()\n        runStop = nil\n")
 replace_once(SHARED / "BackgroundSection.swift", "                BackgroundModeRow(inForce: inForce)\n",
-             "                BackgroundModeRow(inForce: inForce)\n                IDroidOnlineRow()\n")
+             "                BackgroundModeRow(inForce: inForce)\n                IDroidOnlineRow()\n                IDroidLimitAppsRow()\n")
 replace_once(SHARED / "Settings.swift",
              '                BackgroundModeRow(inForce: inForce, padded: false, identifier: "settings-background-menu")\n',
              '                BackgroundModeRow(inForce: inForce, padded: false, identifier: "settings-background-menu")\n'
-             "                IDroidOnlineRow(padded: false)\n")
+             "                IDroidOnlineRow(padded: false)\n                IDroidLimitAppsRow(padded: false)\n")
 
 # 8. Heat: Android is for everyday use here, so it slows down early: 60 frames a second once the
 # device is warm, 30 once it is hot, and not only where iOS is about to close apps.

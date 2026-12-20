@@ -23,6 +23,12 @@
           "symbol": "arrowshape.turn.up.left.fill"
         },
         {
+          "id": "idroid-limit-apps",
+          "title": "Chat apps only in the background",
+          "text": "While Android stays online behind other apps, only WhatsApp and Telegram keep working. Other Android apps rest until you open them.",
+          "symbol": "moon.zzz.fill"
+        },
+        {
           "id": "idroid-phone",
           "title": "Calls with your SIM",
           "text": "Tap a phone number in Android, or open the Phone app there, and this iPhone makes the call. Text messages open in Messages.",

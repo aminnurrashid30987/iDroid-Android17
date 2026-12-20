@@ -104,3 +104,30 @@ struct IDroidOnlineRow: View {
         }
     }
 }
+
+/// Below "Keep Android online", while it is on.
+struct IDroidLimitAppsRow: View {
+    nonisolated static let key = "idroid.limitApps"
+    @AppStorage(IDroidOnline.key) private var online = false
+    @AppStorage(Self.key) private var on = true
+    var padded = true
+
+    var body: some View {
+        if online {
+            Toggle(isOn: $on) {
+                HStack(spacing: 12) {
+                    IconTile(symbol: "moon.zzz.fill")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: "Only chat apps in the background")
+                        Text(verbatim: "WhatsApp and Telegram stay on. Other apps rest until you open them, and their notifications may be late.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, padded ? 16 : 0)
+            .padding(.vertical, padded ? 10 : 2)
+        }
+    }
+}
