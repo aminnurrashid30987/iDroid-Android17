@@ -456,7 +456,17 @@ replace_once(edges, "    /// Hands what the link stands for to the model.\n",
              "    }\n\n"
              "    /// Hands what the link stands for to the model.\n")
 
-# 12. Icon.
+# 12. Android's status bar follows this device: Wi-Fi or mobile data, and the battery to the percent.
+shutil.copy(HERE / "HostNetwork.swift", CORE / "HostNetwork.swift")
+shutil.copy(HERE / "BatteryEstimate.swift", CORE / "BatteryEstimate.swift")
+shutil.copy(HERE / "HostStatusTests.swift", TESTS / "HostStatusTests.swift")
+shutil.copy(HERE / "IDroidHostStatus.swift", LIVE / "IDroidHostStatus.swift")
+replace_once(LIVE / "LiveRuntime.swift", "                IDroidSaver.shared.start(self)\n",
+             "                IDroidSaver.shared.start(self)\n                IDroidHostStatus.shared.start(self)\n")
+replace_once(LIVE / "LiveRuntime.swift", "        IDroidSaver.shared.stop()\n",
+             "        IDroidSaver.shared.stop()\n        IDroidHostStatus.shared.stop()\n")
+
+# 13. Icon.
 icon = ROOT / "Andarium/Andarium/Shared/DuskJade.icon"
 shutil.rmtree(icon)
 shutil.copytree(HERE / "iDroid.icon", icon)

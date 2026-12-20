@@ -24,7 +24,7 @@ git -C "$WORK/src" checkout -q FETCH_HEAD
 python3 "$HERE/rebrand.py" "$WORK/src"
 
 # The pause policy and the notification list, on the Mac itself.
-swift test --package-path "$WORK/src/Andarium/AndariumCore" --filter 'PauseMedia|PauseOnline|PauseKept|MediaModel|MediaRule|AndroidNotificationList|RestPolicy|AndroidHelper|EdgesLinkTests|EdgesAskAgain|EdgesAreaRule'
+swift test --package-path "$WORK/src/Andarium/AndariumCore" --filter 'PauseMedia|PauseOnline|PauseKept|MediaModel|MediaRule|AndroidNotificationList|RestPolicy|AndroidHelper|EdgesLinkTests|EdgesAskAgain|EdgesAreaRule|HostNetwork|BatteryEstimate'
 
 XC="$WORK/src/.build/kernarium-xcframeworks"
 mkdir -p "$XC"

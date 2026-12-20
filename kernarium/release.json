@@ -1,9 +1,28 @@
 {
-  "version": "1.3.1",
-  "build": 21,
+  "version": "1.3.2",
+  "build": 22,
   "date": "2026-12-20",
-  "summary": "New: reply to Android messages from iOS notifications, and call numbers in Android with the iPhone's own SIM. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
+  "summary": "New: Android's status bar shows mobile data or Wi-Fi as this device uses it, and a closer battery percentage. Also in this version: reply to Android messages from iOS notifications, and call numbers in Android with the iPhone's own SIM. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
   "whatsNew": [
+    {
+      "build": 22,
+      "version": "1.3.2 (22)",
+      "date": "2026-12-20",
+      "entries": [
+        {
+          "id": "idroid-network",
+          "title": "Your real network",
+          "text": "On mobile data, Android's status bar shows 5G or 4G instead of Wi-Fi, and Android treats its network as metered, so apps can leave large downloads for Wi-Fi.",
+          "symbol": "antenna.radiowaves.left.and.right"
+        },
+        {
+          "id": "idroid-battery-level",
+          "title": "Closer battery percentage",
+          "text": "iOS tells apps the battery in steps of 5%. iDroid now works out the percentage in between, so Android stays close to this device.",
+          "symbol": "battery.75percent"
+        }
+      ]
+    },
     {
       "build": 21,
       "version": "1.3.1 (21)",

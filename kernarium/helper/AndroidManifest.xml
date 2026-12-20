@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.idroid.helper"
-    android:versionCode="2"
-    android:versionName="2">
+    android:versionCode="3"
+    android:versionName="3">
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
     <application android:label="iDroid Helper" android:allowBackup="false" android:hasCode="true">
         <service
