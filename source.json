@@ -1,0 +1,43 @@
+{
+  "name": "iDroid",
+  "identifier": "com.idroid.android17.source",
+  "sourceURL": "https://raw.githubusercontent.com/aminnurrashid30987/iDroid-Android17/main/source.json",
+  "subtitle": "Android on iPhone and iPad",
+  "description": "Runs Android (LineageOS 24) on iPhone and iPad. An unofficial modified version of Andarium by imxieyi, GPL-2.0-or-later.",
+  "iconURL": "https://raw.githubusercontent.com/aminnurrashid30987/iDroid-Android17/main/icon.png",
+  "website": "https://github.com/aminnurrashid30987/iDroid-Android17",
+  "apps": [
+    {
+      "name": "iDroid",
+      "bundleIdentifier": "com.idroid.android17",
+      "developerName": "iDroid",
+      "subtitle": "Android on iPhone and iPad",
+      "localizedDescription": "Runs Android (LineageOS 24) on iPhone and iPad. An unofficial modified version of Andarium by imxieyi, GPL-2.0-or-later.",
+      "iconURL": "https://raw.githubusercontent.com/aminnurrashid30987/iDroid-Android17/main/icon.png",
+      "versions": [
+        {
+          "version": "1.3.2",
+          "buildVersion": "22",
+          "date": "2026-12-20",
+          "localizedDescription": "New: Android's status bar shows mobile data or Wi-Fi as this device uses it, and a closer battery percentage. Also in this version: reply to Android messages from iOS notifications, and call numbers in Android with the iPhone's own SIM. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
+          "downloadURL": "https://github.com/aminnurrashid30987/iDroid-Android17/releases/download/idroid-1.3.2-22/iDroid-1.3.2-22.ipa",
+          "size": 1273697611,
+          "minOSVersion": "26.0"
+        }
+      ]
+    }
+  ],
+  "news": [],
+  "kernariumUpdates": {
+    "format": 1,
+    "apps": {
+      "com.idroid.android17": {
+        "versions": {
+          "22": {
+            "notesURL": "https://github.com/aminnurrashid30987/iDroid-Android17/releases/tag/idroid-1.3.2-22"
+          }
+        }
+      }
+    }
+  }
+}
