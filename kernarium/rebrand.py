@@ -7,6 +7,7 @@ iDroid is a modified version of Andarium (https://github.com/imxieyi/Kernarium,
 GPL-2.0-or-later). This script is the whole change; the app's Info screen keeps
 the credit, the link to the original project and its acknowledgements.
 """
+import base64
 import json
 import pathlib
 import re
@@ -122,6 +123,20 @@ LIVE = ROOT / "Andarium/Andarium/Live"
 SHARED = ROOT / "Andarium/Andarium/Shared"
 shutil.copy(HERE / "AndroidNotificationList.swift", CORE / "AndroidNotificationList.swift")
 shutil.copy(HERE / "AndroidNotificationListTests.swift", TESTS / "AndroidNotificationListTests.swift")
+shutil.copy(HERE / "AndroidHelper.swift", CORE / "AndroidHelper.swift")
+shutil.copy(HERE / "AndroidHelperTests.swift", TESTS / "AndroidHelperTests.swift")
+helper = base64.b64encode((HERE / "helper/iDroidHelper.apk").read_bytes()).decode()
+version = re.search(r'versionCode="(\d+)"', read(HERE / "helper/AndroidManifest.xml"))[1]
+write(LIVE / "IDroidHelperApk.swift",
+      "// SPDX-License-Identifier: GPL-2.0-or-later\n\n"
+      "/// helper/iDroidHelper.apk, written here by rebrand.py.\n"
+      "enum IDroidHelperApk {\n"
+      f"    static let version = {version}\n"
+      f'    static let base64 = "{helper}"\n'
+      "}\n")
+replace_once(SHARED / "AndariumApp.swift",
+             "        MesaShaderCache.configureBeforeFirstUse()\n",
+             "        MesaShaderCache.configureBeforeFirstUse()\n        IDroidOnline.prepare()\n")
 shutil.copy(HERE / "IDroidOnline.swift", SHARED / "IDroidOnline.swift")
 shutil.copy(HERE / "IDroidOnlineBridge.swift", LIVE / "IDroidOnlineBridge.swift")
 tests = TESTS / "PauseMediaTests.swift"
@@ -334,7 +349,72 @@ write(ROOT / "GuestHost/Config/Update.local.xcconfig",
       "DEVELOPER_UPDATE_PATH = /aminnurrashid30987/iDroid-Android17/main/source.json\n"
       "DEVELOPER_UPDATE_LINK_HOSTS = github.com\n")
 
-# 11. Icon.
+# 11. Whole screen: one late answer from a busy Android no longer moves it below the camera. The question
+# is asked again while the area stands, and after a failure it is asked again later.
+link = CORE / "EdgesLink.swift"
+replace_once(link, "    /// What `ticket` came to. Nothing happens unless it is the exchange in flight: this boot, this id.\n",
+             "    /// The same question once more, under a new id, where `reply` is no answer of the helper's. The exchange\n"
+             "    /// stays the one in flight, so what Android holds and the area stand meanwhile. Nil where the reply is to\n"
+             "    /// be judged: an answer, another user, a trigger that overtook it, or an exchange that is not in flight.\n"
+             "    public mutating func askAgain(\n"
+             "        _ ticket: Ticket, after reply: Reply, makeID: () -> String = EdgesRequest.randomID\n"
+             "    ) -> Ticket? {\n"
+             "        guard let flight = sending, flight == ticket, !again, !goingDown else { return nil }\n"
+             "        switch Self.failure(of: reply, for: flight.request) {\n"
+             "        case .timedOut, .notWritten, .unexpected, .unreachable, .mismatch, .error: break\n"
+             "        case .ineligible, .refused, nil: return nil\n"
+             "        }\n"
+             "        count += 1\n"
+             "        guard let request = EdgesRequest(\n"
+             "            id: makeID(), generation: (count - 1) % 99999 + 1, mode: .apply, payload: flight.request.payload)\n"
+             "        else { return nil }\n"
+             "        let next = Ticket(boot: boot, request: request)\n"
+             "        sending = next\n"
+             "        return next\n"
+             "    }\n\n"
+             "    /// What `ticket` came to. Nothing happens unless it is the exchange in flight: this boot, this id.\n")
+shutil.copy(HERE / "EdgesAskAgainTests.swift", TESTS / "EdgesAskAgainTests.swift")
+edges = LIVE / "EdgesRuntime.swift"
+replace_once(edges, "    private var exchange: Task<Void, Never>?\n",
+             "    private var exchange: Task<Void, Never>?\n"
+             "    /// Questions asked again in a row, and times a failure was looked at again in this boot.\n"
+             "    private var repeats = 0\n"
+             "    private var healings = 0\n"
+             "    private var healing: Task<Void, Never>?\n")
+replace_once(edges, "    func begin(told: EdgesPayload? = nil) {\n",
+             "    func begin(told: EdgesPayload? = nil) {\n"
+             "        repeats = 0\n        healings = 0\n        healing?.cancel()\n")
+replace_once(edges, "            if link.sending == ticket { overtakeExchange() }\n",
+             "            if link.sending == ticket { overtakeExchange() }\n"
+             "            if repeats < 4, let next = link.askAgain(ticket, after: reply, makeID: makeID) {\n"
+             "                repeats += 1\n"
+             "                log(\"EDGES: no answer, asking again (\\(repeats))\")\n"
+             "                publish()\n"
+             "                await sleep(.seconds(3 * repeats))\n"
+             "                // A trigger, a start or the end of the run took the place of the question meanwhile.\n"
+             "                if Task.isCancelled { return }\n"
+             "                if link.sending == next { run(next) }\n"
+             "                return\n"
+             "            }\n"
+             "            repeats = 0\n")
+replace_once(edges, "            run(done.next)\n",
+             "            run(done.next)\n            if link.outcome == .failed { healLater() }\n")
+replace_once(edges, "    /// Hands what the link stands for to the model.\n",
+             "    /// The last exchange failed: the shape is stated once more in a minute, a few times in a boot, so that\n"
+             "    /// the whole screen comes back without a restart.\n"
+             "    private func healLater() {\n"
+             "        guard healings < 5 else { return }\n"
+             "        healing?.cancel()\n"
+             "        healing = Task { @MainActor [weak self] in\n"
+             "            try? await Task.sleep(for: .seconds(60))\n"
+             "            guard let self, !Task.isCancelled, running, link.outcome == .failed, link.sending == nil else { return }\n"
+             "            healings += 1\n"
+             "            foreground()\n"
+             "        }\n"
+             "    }\n\n"
+             "    /// Hands what the link stands for to the model.\n")
+
+# 12. Icon.
 icon = ROOT / "Andarium/Andarium/Shared/DuskJade.icon"
 shutil.rmtree(icon)
 shutil.copytree(HERE / "iDroid.icon", icon)

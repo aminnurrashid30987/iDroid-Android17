@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.idroid.helper"
+    android:versionCode="1"
+    android:versionName="1">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
+    <application android:label="iDroid Helper" android:allowBackup="false" android:hasCode="true">
+        <service
+            android:name=".Listener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Only the adb shell and the system hold DUMP: no other app can ask for a reply. -->
+        <receiver
+            android:name=".Commands"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

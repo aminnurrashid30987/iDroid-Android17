@@ -18,34 +18,34 @@ struct RestPolicyTests {
 
     @Test func restsOnlyAfterAStillScreenWithoutTouches() {
         var policy = RestPolicy()
-        for second in 0..<15 { #expect(!policy.read(reading(Double(second)))) }
-        for second in 15..<18 { #expect(!policy.read(reading(Double(second)))) }
-        #expect(policy.read(reading(18)))
+        for second in 0..<15 { let rests1 = policy.read(reading(Double(second))); #expect(!rests1) }
+        for second in 15..<18 { let rests2 = policy.read(reading(Double(second))); #expect(!rests2) }
+        let rests3 = policy.read(reading(18)); #expect(rests3)
     }
 
     @Test func aTouchEndsIt() {
         var policy = resting()
         #expect(policy.isResting)
-        #expect(!policy.read(reading(0)))
+        let rests4 = policy.read(reading(0)); #expect(!rests4)
     }
 
     @Test func aVideoNeverRestsAndEndsARest() {
         var policy = RestPolicy()
-        for second in 15..<60 { #expect(!policy.read(reading(Double(second), frames: 30))) }
+        for second in 15..<60 { let rests5 = policy.read(reading(Double(second), frames: 30)); #expect(!rests5) }
         policy = resting()
-        #expect(policy.read(reading(40, frames: 12)))
-        #expect(!policy.read(reading(41, frames: 30)))
+        let rests6 = policy.read(reading(40, frames: 12)); #expect(rests6)
+        let rests7 = policy.read(reading(41, frames: 30)); #expect(!rests7)
     }
 
     @Test func soundOrLeavingEndsIt() {
         var policy = resting()
-        #expect(!policy.read(reading(60, allowed: false)))
+        let rests8 = policy.read(reading(60, allowed: false)); #expect(!rests8)
     }
 
     @Test func aWarmDeviceRestsSooner() {
         var policy = RestPolicy()
-        for second in 5..<8 { #expect(!policy.read(reading(Double(second), sooner: true))) }
-        #expect(policy.read(reading(8, sooner: true)))
+        for second in 5..<8 { let rests9 = policy.read(reading(Double(second), sooner: true)); #expect(!rests9) }
+        let rests10 = policy.read(reading(8, sooner: true)); #expect(rests10)
     }
 
     @Test func aQuietLogIsAskedRarely() {

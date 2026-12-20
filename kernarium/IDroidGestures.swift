@@ -29,7 +29,8 @@ struct IDroidPanelBar: View {
             }
             .buttonStyle(.glass)
             if !UIAccessibility.isGuidedAccessEnabled {
-                Text("To lock iPad gestures, turn on Guided Access and triple-click the top button.")
+                Text("To turn off iOS's own swipes and hide its bar, turn on Guided Access in iOS Settings, then triple-click the \(UIDevice.current.userInterfaceIdiom == .pad ? "top" : "side") button here.")
+                    .multilineTextAlignment(.center)
                     .font(.caption)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)

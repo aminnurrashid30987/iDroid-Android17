@@ -22,11 +22,15 @@ final class IDroidOnlineBridge {
     /// the first list behind the screen: what is in that one is not new.
     private var known: [String: String]?
     private static let sleepNotice = "idroid.asleep"
+    /// What was last replied to each notification: the app shows it again in
+    /// the same notification, which is not news.
+    private var replied: [String: String] = [:]
 
     /// Android has booted.
     func start(_ runtime: LiveRuntime) {
         stop()
         self.runtime = runtime
+        IDroidOnline.reply = { [weak self] key, text in await self?.reply(key, text) ?? false }
         tasks = [
             Task { [weak self] in
                 while !Task.isCancelled {
@@ -63,6 +67,8 @@ final class IDroidOnlineBridge {
         player = nil
         endGrace()
         known = nil
+        replied = [:]
+        IDroidOnline.reply = nil
         wasBehind = false
         runtime = nil
         IDroidOnline.suspended = false
@@ -167,6 +173,7 @@ final class IDroidOnlineBridge {
     /// connected: one connection stays open.
     private func holdAwake() async {
         var dozeIsOff = false
+        var helperIsIn = false
         while !Task.isCancelled {
             if IDroidOnline.isOn, let runtime, runtime.pause.guestCanBeAsked {
                 let operations = runtime.operations
@@ -174,10 +181,42 @@ final class IDroidOnlineBridge {
                     let result = try? await operations.shell("cmd deviceidle disable all", limit: .seconds(30))
                     dozeIsOff = result?.exitCode == 0
                 }
+                for _ in 0..<3 where !helperIsIn { helperIsIn = await installHelper() }
                 _ = try? await operations.shell("sleep 3000", limit: .seconds(3_100))
             }
             try? await Task.sleep(for: .seconds(2))
         }
+    }
+
+    /// The app in Android that hands over replies (`AndroidHelper`).
+    private func installHelper() async -> Bool {
+        guard let runtime, runtime.pause.guestCanBeAsked else { return false }
+        let command = AndroidHelper.installCommand(apk: IDroidHelperApk.base64, version: IDroidHelperApk.version)
+        let result = try? await runtime.operations.shell(command, limit: .seconds(120))
+        print("iDroid: helper \(result?.exitCode == 0 ? "ready" : "not installed")")
+        return result?.exitCode == 0
+    }
+
+    /// Whether the app in Android took the words.
+    private func reply(_ key: String, _ text: String) async -> Bool {
+        let command = AndroidHelper.replyCommand(key: key, text: text)
+        replied[key] = text
+        for attempt in 0..<3 {
+            guard let runtime, runtime.pause.guestCanBeAsked else { break }
+            // With no answer the words may have arrived: sending them again could send them twice.
+            guard let result = try? await runtime.operations.shell(command, limit: .seconds(20)) else { break }
+            switch AndroidHelper.parseReply(result.text) {
+            case .sent: return true
+            case .refused:
+                replied[key] = nil
+                return false
+            case .notReady:
+                if attempt == 0 { _ = await installHelper() }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        replied[key] = nil
+        return false
     }
 
     private func watch() async {
@@ -194,6 +233,7 @@ final class IDroidOnlineBridge {
             let seconds = wait.seconds
             let waited = since != nil
             let command = AndroidNotificationList.command(since: since, wait: seconds)
+                + "; " + AndroidHelper.listCommand
             let began = ContinuousClock.now
             let result = try? await runtime.operations.shell(command, limit: .seconds(seconds + 40))
             let timedOut = waited && ContinuousClock.now - began >= .seconds(seconds)
@@ -201,7 +241,8 @@ final class IDroidOnlineBridge {
                 since = answer.time
                 // The person came back meanwhile: Android shows its own.
                 if runtime.pause.phase == .media {
-                    let foundNew = await tell(answer.notifications)
+                    let foundNew = await tell(
+                        answer.notifications, replyable: AndroidHelper.replyable(in: result?.text ?? ""))
                     if waited {
                         let rings = answer.notifications.contains(where: \.isIncomingCall)
                         wait.answered(timedOut: timedOut, foundNew: foundNew, rings: rings)
@@ -214,7 +255,7 @@ final class IDroidOnlineBridge {
     }
 
     /// Returns whether one of them was new.
-    private func tell(_ notifications: [AndroidNotification]) async -> Bool {
+    private func tell(_ notifications: [AndroidNotification], replyable: Set<String>) async -> Bool {
         var now: [String: String] = [:]
         var fresh: [AndroidNotification] = []
         for notification in notifications where notification.isWorthTelling {
@@ -222,6 +263,7 @@ final class IDroidOnlineBridge {
             now[notification.key] = words
             // A call that rings as the person leaves is still to be answered.
             let isNew = known.map { $0[notification.key] != words } ?? notification.isIncomingCall
+            if isNew, let words = replied[notification.key], notification.text?.hasSuffix(words) == true { continue }
             if isNew { fresh.append(notification) }
         }
         let gone = (known ?? [:]).keys.filter { now[$0] == nil }
@@ -245,6 +287,7 @@ final class IDroidOnlineBridge {
                 content.subtitle = label
                 content.body = notification.text ?? ""
                 content.sound = .default
+                if replyable.contains(notification.key) { content.categoryIdentifier = IDroidOnline.replyCategory }
             }
             try? await center.add(UNNotificationRequest(identifier: notification.key, content: content, trigger: nil))
         }
