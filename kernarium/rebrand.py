@@ -234,7 +234,107 @@ replace_once(CORE / "ThermalPolicy.swift",
              "        case .nominal: .none\n        case .fair: .moderate\n"
              "        case .serious: .severe\n        case .critical: .critical\n")
 
-# 9. Icon.
+# 9. "Save battery": a guest in front that nobody touches and that shows nothing new rests on the
+# efficiency cores. The loader keeps the time of the last input and ends the rest before passing it on.
+shutil.copy(HERE / "RestPolicy.swift", CORE / "RestPolicy.swift")
+shutil.copy(HERE / "RestPolicyTests.swift", TESTS / "RestPolicyTests.swift")
+shutil.copy(HERE / "IDroidSaver.swift", LIVE / "IDroidSaver.swift")
+shutil.copy(HERE / "IDroidSaverRow.swift", SHARED / "IDroidSaverRow.swift")
+loader = ROOT / "GuestHost/Sources/KernariumRuntimeLoader.mm"
+replace_once(ROOT / "GuestHost/Sources/KernariumRuntimeLoader.h",
+             "int kernarium_runtime_loader_set_background_throttle(int enabled);\n",
+             "int kernarium_runtime_loader_set_background_throttle(int enabled);\n"
+             "/* The same policy for a guest in front that nobody uses: any input ends it at\n"
+             " * once, and set_background_throttle replaces it. Returns the number of threads\n"
+             " * changed, 0 when nothing was to change, or -1 when no runtime is loaded. */\n"
+             "int kernarium_runtime_loader_set_idle_throttle(int enabled);\n"
+             "/* Since the last touch, key, pointer, stylus or controller button. */\n"
+             "double kernarium_runtime_loader_seconds_since_input(void);\n")
+replace_once(loader, "std::mutex selectionMutex;\n",
+             "std::mutex throttleMutex;\n"
+             "/* Both change under throttleMutex. */\n"
+             "std::atomic<bool> idleThrottled {false};\n"
+             "bool backgroundThrottled {false};\n"
+             "std::atomic<std::uint64_t> lastInputNs {0};\n\n"
+             "std::mutex selectionMutex;\n")
+replace_once(loader, 'extern "C" void kernarium_runtime_loader_send_touch(\n',
+             "static void noteInput(const kernarium_runtime_api* runtime)\n"
+             "{\n"
+             "    lastInputNs.store(clock_gettime_nsec_np(CLOCK_UPTIME_RAW));\n"
+             "    if (!idleThrottled.load())\n"
+             "        return;\n"
+             "    const std::scoped_lock lock(throttleMutex);\n"
+             "    if (idleThrottled.exchange(false))\n"
+             "        runtime->set_background_throttle(0);\n"
+             "}\n\n"
+             'extern "C" void kernarium_runtime_loader_send_touch(\n')
+replace_once(loader,
+             "    return runtime == nullptr ? -1 : runtime->set_background_throttle(enabled);\n}\n",
+             "    if (runtime == nullptr)\n"
+             "        return -1;\n"
+             "    const std::scoped_lock lock(throttleMutex);\n"
+             "    idleThrottled.store(false);\n"
+             "    backgroundThrottled = enabled != 0;\n"
+             "    return runtime->set_background_throttle(enabled);\n"
+             "}\n\n"
+             'extern "C" int kernarium_runtime_loader_set_idle_throttle(int enabled)\n'
+             "{\n"
+             "    const kernarium_runtime_api* runtime = api();\n"
+             "    if (runtime == nullptr)\n"
+             "        return -1;\n"
+             "    const std::scoped_lock lock(throttleMutex);\n"
+             "    const bool wanted = enabled != 0 && !backgroundThrottled;\n"
+             "    if (idleThrottled.exchange(wanted) == wanted || backgroundThrottled)\n"
+             "        return 0;\n"
+             "    return runtime->set_background_throttle(wanted ? 1 : 0);\n"
+             "}\n\n"
+             'extern "C" double kernarium_runtime_loader_seconds_since_input(void)\n'
+             "{\n"
+             "    const std::uint64_t now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);\n"
+             "    return static_cast<double>(now - std::min(now, lastInputNs.load())) / 1e9;\n"
+             "}\n")
+replace_once(loader, "#include <array>\n", "#include <algorithm>\n#include <array>\n")
+replace_once(loader, "#include <sys/sysctl.h>\n", "#include <sys/sysctl.h>\n#include <time.h>\n")
+for call in ("send_touch(slot, x, y, pressed)", "cancel_touch(slot)", "send_stylus(sample)",
+             "send_key(code, pressed)"):
+    replace_once(loader, f"    if (runtime != nullptr)\n        runtime->{call};\n",
+                 f"    if (runtime != nullptr) {{\n        noteInput(runtime);\n        runtime->{call};\n    }}\n")
+replace_once(loader, "    if (runtime != nullptr && runtime->wake_for_input != nullptr)\n",
+             "    if (runtime != nullptr)\n        noteInput(runtime);\n"
+             "    if (runtime != nullptr && runtime->wake_for_input != nullptr)\n")
+for call in ("        -ENODEV : runtime->send_keyboard_usage(", "        -ENODEV : runtime->send_pointer(",
+             "        -ENODEV :\n        runtime->send_mouse("):
+    text = read(loader)
+    at = text.find(call)
+    line = "    return runtime == nullptr ?\n"
+    if text.count(call) != 1 or not text[:at].endswith(line):
+        sys.exit(f"rebrand: loader: {call!r}")
+    at -= len(line)
+    write(loader, text[:at] + "    if (runtime != nullptr)\n        noteInput(runtime);\n" + text[at:])
+replace_once(LIVE / "LiveRuntime.swift", "            if normalRun { IDroidOnlineBridge.shared.start(self) }\n",
+             "            if normalRun {\n"
+             "                IDroidOnlineBridge.shared.start(self)\n"
+             "                IDroidSaver.shared.start(self)\n"
+             "            }\n")
+replace_once(LIVE / "LiveRuntime.swift", "        IDroidOnlineBridge.shared.stop()\n",
+             "        IDroidOnlineBridge.shared.stop()\n        IDroidSaver.shared.stop()\n")
+replace_once(SHARED / "PerformanceSection.swift",
+             "        Section {\n            Menu {\n                choice(limit: true,",
+             "        Section {\n            IDroidSaverRow()\n            Menu {\n                choice(limit: true,")
+
+# 10. iDroid's own version and notes, and where its updates are: release.json is the one place for both.
+release = json.loads(read(HERE / "release.json"))
+replace_once(project, '"CURRENT_PROJECT_VERSION": "20"', f'"CURRENT_PROJECT_VERSION": "{release["build"]}"')
+text = read(project)
+write(project, text.replace('"MARKETING_VERSION": "1.3"', f'"MARKETING_VERSION": "{release["version"]}"'))
+notes = SHARED / "WhatsNew.json"
+write(notes, json.dumps(release["whatsNew"] + json.loads(read(notes)), ensure_ascii=False, indent=2) + "\n")
+write(ROOT / "GuestHost/Config/Update.local.xcconfig",
+      "DEVELOPER_UPDATE_HOST = raw.githubusercontent.com\n"
+      "DEVELOPER_UPDATE_PATH = /aminnurrashid30987/iDroid-Android17/main/source.json\n"
+      "DEVELOPER_UPDATE_LINK_HOSTS = github.com\n")
+
+# 11. Icon.
 icon = ROOT / "Andarium/Andarium/Shared/DuskJade.icon"
 shutil.rmtree(icon)
 shutil.copytree(HERE / "iDroid.icon", icon)

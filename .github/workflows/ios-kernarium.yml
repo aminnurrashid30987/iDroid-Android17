@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths: [kernarium/**, .github/workflows/**]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the whole IPA as a release and offer it as an update
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,3 +36,42 @@ jobs:
             out/app-kecil.zip
             build.log
           retention-days: 7
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-kecil
+          path: build
+      - name: Release the IPA, then offer it
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^IPA_URL=//p' kernarium/build-app.sh)
+          sha=$(sed -n 's/^IPA_SHA=//p' kernarium/build-app.sh)
+          curl -fsSL --retry 3 -o asal.ipa "$url"
+          echo "$sha  asal.ipa" | sha256sum -c -
+          version=$(jq -r .version kernarium/release.json)
+          build=$(jq -r .build kernarium/release.json)
+          ipa="iDroid-$version-$build.ipa"
+          python3 kernarium/repack.py asal.ipa "$(find build -name app-kecil.zip)" "$ipa"
+          unzip -tq "$ipa"
+          unzip -p "$ipa" Payload/Andarium.app/Info.plist > Info.plist
+          python3 -c "import plistlib, sys; i = plistlib.load(open('Info.plist', 'rb')); sys.exit([i['CFBundleShortVersionString'], i['CFBundleVersion']] != sys.argv[1:])" "$version" "$build"
+          tag=$(python3 kernarium/make_source.py "$ipa" source.json)
+          jq -r .summary kernarium/release.json > notes.txt
+          gh release create "$tag" "$ipa" --target "$GITHUB_SHA" --title "iDroid $version ($build)" --notes-file notes.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git commit -m "Offer iDroid $version ($build) as an update"
+          git pull --rebase origin main
+          git push origin HEAD:main

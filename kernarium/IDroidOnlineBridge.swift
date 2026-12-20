@@ -182,26 +182,39 @@ final class IDroidOnlineBridge {
 
     private func watch() async {
         var since: String?
+        var wait = NotificationWait()
         while !Task.isCancelled {
             guard IDroidOnline.isOn, let runtime, runtime.pause.phase == .media, runtime.pause.guestCanBeAsked else {
                 since = nil
                 known = nil
+                wait = NotificationWait()
                 try? await Task.sleep(for: .seconds(1))
                 continue
             }
-            let command = AndroidNotificationList.command(since: since)
-            let result = try? await runtime.operations.shell(command, limit: .seconds(60))
+            let seconds = wait.seconds
+            let waited = since != nil
+            let command = AndroidNotificationList.command(since: since, wait: seconds)
+            let began = ContinuousClock.now
+            let result = try? await runtime.operations.shell(command, limit: .seconds(seconds + 40))
+            let timedOut = waited && ContinuousClock.now - began >= .seconds(seconds)
             if let answer = result.flatMap({ AndroidNotificationList.parse($0.text) }) {
                 since = answer.time
                 // The person came back meanwhile: Android shows its own.
-                if runtime.pause.phase == .media { await tell(answer.notifications) }
+                if runtime.pause.phase == .media {
+                    let foundNew = await tell(answer.notifications)
+                    if waited {
+                        let rings = answer.notifications.contains(where: \.isIncomingCall)
+                        wait.answered(timedOut: timedOut, foundNew: foundNew, rings: rings)
+                    }
+                }
             }
             // An app that posts all the time does not keep Android busy.
             try? await Task.sleep(for: .seconds(2))
         }
     }
 
-    private func tell(_ notifications: [AndroidNotification]) async {
+    /// Returns whether one of them was new.
+    private func tell(_ notifications: [AndroidNotification]) async -> Bool {
         var now: [String: String] = [:]
         var fresh: [AndroidNotification] = []
         for notification in notifications where notification.isWorthTelling {
@@ -235,6 +248,7 @@ final class IDroidOnlineBridge {
             }
             try? await center.add(UNNotificationRequest(identifier: notification.key, content: content, trigger: nil))
         }
+        return !fresh.isEmpty
     }
 
     /// What the host's own cache knows of the app: its name and its icon.

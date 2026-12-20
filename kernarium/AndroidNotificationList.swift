@@ -42,13 +42,13 @@ public struct AndroidNotification: Equatable, Sendable {
 public enum AndroidNotificationList {
     /// The time in the guest, then every notification's record and the lines
     /// of it that are read here. With `since` (a time an earlier answer gave)
-    /// it first waits, up to `wait` seconds, for Android to post one: the
+    /// it first waits, up to `wait` seconds, for Android to post or remove one: the
     /// events log says so at once, and nothing is missed between two commands
     /// because each time is taken before its list.
     public static func command(since: String?, wait: Int = 20) -> String {
         var command = ""
         if let since, isTime(since) {
-            command = "timeout \(wait) logcat -b events -T '\(since)' -m 1 -s notification_enqueue >/dev/null 2>&1; "
+            command = "timeout \(wait) logcat -b events -T '\(since)' -m 1 -s notification_enqueue notification_canceled >/dev/null 2>&1; "
         }
         return command + "date +%s.%N | cut -c1-14; dumpsys notification --noredact"
             + " | grep -E 'NotificationRecord\\(|^ +android\\.(title|text|callType)='"

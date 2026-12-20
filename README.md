@@ -13,6 +13,8 @@ report problems of this version there.
 - A navigation bar nearer to the bottom edge on iPhone
 - A lower frame rate as soon as the device is warm (60) or hot (30)
 - The device locks by itself while nothing plays
+- "Save battery": Android's processors run on the efficiency cores while nobody touches a still screen
+- A notice on Home when a newer version of iDroid is published here
 
 `kernarium/rebrand.py` is the whole change to the source: it is applied to the Andarium 1.3 commit
 named in `kernarium/build-app.sh`.
@@ -23,6 +25,10 @@ The workflow builds the app on macOS with Xcode 27.3, around the frameworks and 
 the official Andarium 1.3 IPA. `kernarium/repack.py` then puts those parts back:
 
     python kernarium/repack.py Andarium-1.3-20.ipa app-kecil.zip iDroid.ipa
+
+The version, the build number and the notes of a release are in `kernarium/release.json`. Running the
+workflow by hand with `publish` makes a GitHub release of the whole IPA and puts it in `source.json`,
+the AltStore source that iDroid reads for its update notice.
 
 ## License
 
