@@ -28,10 +28,10 @@ public struct RestPolicy: Sendable {
     public static let stillBelow = 10.0
     /// A video or a game without touches is not, and ends a rest.
     public static let movingFrom = 20.0
-    public static let inputWait = 8.0
-    public static let inputWaitSooner = 4.0
+    public static let inputWait = 4.0
+    public static let inputWaitSooner = 2.0
     /// Readings in a row with a still screen before a rest begins.
-    public static let stillReadings = 3
+    public static let stillReadings = 2
 
     public private(set) var isResting = false
     private var still = 0

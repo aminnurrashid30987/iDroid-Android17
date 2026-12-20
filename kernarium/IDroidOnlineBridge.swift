@@ -179,7 +179,7 @@ final class IDroidOnlineBridge {
             if IDroidOnline.isOn, let runtime, runtime.pause.guestCanBeAsked {
                 let operations = runtime.operations
                 if !dozeIsOff {
-                    let result = try? await operations.shell("cmd deviceidle disable all", limit: .seconds(30))
+                    let result = try? await operations.shell(BackgroundApps.allowSleepCommand, limit: .seconds(30))
                     dozeIsOff = result?.exitCode == 0
                 }
                 _ = try? await operations.shell("sleep 3000", limit: .seconds(3_100))
@@ -197,14 +197,19 @@ final class IDroidOnlineBridge {
         return result?.exitCode == 0
     }
 
-    /// Once at each leave, the apps that are not for chat go to rest.
+    /// Some time after each leave, the apps that are not for chat go to rest. A short look at another
+    /// app costs nothing, and the whole list is gone through once in a while only.
     private func limitApps() async {
         let defaults = UserDefaults.standard
         let limited = "idroid.appsAreLimited"
         var done = false
+        var behind = 0
+        var lastFull: ContinuousClock.Instant?
+        let began = ContinuousClock.now
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3))
             guard let runtime, runtime.pause.guestCanBeAsked else { continue }
+            behind = runtime.pause.phase == .media ? behind + 1 : 0
             let wanted = IDroidOnline.isWanted
                 && (defaults.object(forKey: IDroidLimitAppsRow.key) as? Bool ?? true)
             if !wanted {
@@ -215,12 +220,27 @@ final class IDroidOnlineBridge {
                     defaults.set(false, forKey: limited)
                 }
             } else if runtime.pause.phase != .media {
+                if done {
+                    _ = try? await runtime.operations.shell(BackgroundApps.wakeCommand, limit: .seconds(20))
+                }
                 done = false
-            } else if !done {
+                if lastFull == nil, ContinuousClock.now - began > .seconds(120) {
+                    lastFull = .now
+                    defaults.set(true, forKey: limited)
+                    _ = try? await runtime.operations.shell(BackgroundApps.limitInFrontCommand, limit: .seconds(180))
+                }
+            } else if !done, behind >= 5 {
                 done = true
                 defaults.set(true, forKey: limited)
-                let result = try? await runtime.operations.shell(BackgroundApps.limitCommand, limit: .seconds(180))
-                print("iDroid: background apps \(result?.exitCode == 0 ? "limited" : "not limited")")
+                var result: ShellResult?
+                if lastFull.map({ ContinuousClock.now - $0 > .seconds(900) }) ?? true {
+                    lastFull = .now
+                    result = try? await runtime.operations.shell(BackgroundApps.limitCommand, limit: .seconds(180))
+                }
+                if runtime.pause.phase == .media {
+                    _ = try? await runtime.operations.shell(BackgroundApps.sleepCommand, limit: .seconds(30))
+                }
+                print("iDroid: background apps \(result?.exitCode == 0 ? "limited" : "as they were")")
             }
         }
     }

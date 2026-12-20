@@ -29,6 +29,27 @@ public enum BackgroundApps {
         done >/dev/null 2>&1
         """
 
+    /// The same shortly after Android's start, while the person uses it: nothing they left open ends.
+    public static let limitInFrontCommand = limitCommand.replacingOccurrences(of: "; am kill $p", with: "")
+
+    /// Each change of app draws half the frames, without blur. Only values nobody has chosen.
+    public static let lightMotionCommand = """
+        for s in window_animation_scale transition_animation_scale animator_duration_scale; do
+        case "$(settings get global $s)" in null|1|1.0) settings put global $s 0.5;; esac
+        done
+        case "$(settings get global disable_window_blurs)" in null|0) settings put global disable_window_blurs 1;; esac
+        """
+
+    /// Android's light sleep while it is behind: what is not a chat app or
+    /// Google's push service waits for its turn with the network, jobs and
+    /// syncs. The deep sleep stays off, as it would hold back alarms too.
+    public static let allowSleepCommand = "cmd deviceidle disable deep; cmd deviceidle enable light"
+    public static let sleepCommand = """
+        pm path com.google.android.gms >/dev/null && cmd deviceidle whitelist +com.google.android.gms >/dev/null
+        cmd deviceidle force-idle light
+        """
+    public static let wakeCommand = "cmd deviceidle unforce"
+
     /// Gives every app back to Android's own judgement.
     public static let liftCommand = """
         for p in $(pm list packages -3 | cut -d: -f2); do am set-standby-bucket $p working_set; done >/dev/null 2>&1

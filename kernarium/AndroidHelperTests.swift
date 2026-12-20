@@ -51,4 +51,10 @@ struct AndroidHelperTests {
         #expect(AndroidHelper.phoneRequest(in: "--------- beginning of main\n") == nil)
         #expect(AndroidHelper.phoneCommand(since: "1'; reboot; '", wait: 5) == nil)
     }
+
+    @Test func showsTheDevicesOwnCall() {
+        #expect(AndroidHelper.callCommand(.ringing).hasSuffix("-a com.idroid.helper.CALL --es state ringing"))
+        #expect(AndroidHelper.tookCall("Broadcast completed: result=0, data=\"idroid:call\""))
+        #expect(!AndroidHelper.tookCall("Broadcast completed: result=0"))
+    }
 }

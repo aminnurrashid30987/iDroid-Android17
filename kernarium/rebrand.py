@@ -456,6 +456,42 @@ replace_once(edges, "    /// Hands what the link stands for to the model.\n",
              "    }\n\n"
              "    /// Hands what the link stands for to the model.\n")
 
+# Under Whole screen an iPhone's Android has every edge from its first frame to its last: no answer, lock or
+# unlock moves it to the safe area (WholeScreenHold).
+shutil.copy(HERE / "WholeScreenHold.swift", CORE / "WholeScreenHold.swift")
+shutil.copy(HERE / "WholeScreenHoldTests.swift", TESTS / "WholeScreenHoldTests.swift")
+model = SHARED / "Model.swift"
+replace_once(model, "    var guestAreaKind: EdgesAreaRule.Area {\n        EdgesAreaRule.area(\n",
+             "    var guestAreaKind: EdgesAreaRule.Area {\n"
+             "        if holdsWholeScreen { return .whole }\n"
+             "        return EdgesAreaRule.area(\n")
+replace_once(model, "    var edgesNoticeKind: EdgesNotice.Kind? {\n        EdgesAreaRule.notice(\n",
+             "    var edgesNoticeKind: EdgesNotice.Kind? {\n"
+             "        if holdsWholeScreen { return nil }\n"
+             "        return EdgesAreaRule.notice(\n")
+replace_once(model, "    /// The rectangle the guest's display takes, in the window's coordinates, where\n",
+             "    /// Android keeps the whole screen whatever the exchanges come to (`WholeScreenHold`).\n"
+             "    var holdsWholeScreen: Bool {\n"
+             "        let recovery = phase == .booting(.recovery) || phase == .running(.recovery)\n"
+             "        return WholeScreenHold.holds(screen, area: areaInForce, recovery: recovery)\n"
+             "            && sessionDefersBottomEdge && needForArea?.layout != nil\n"
+             "    }\n\n"
+             "    /// The rectangle the guest's display takes, in the window's coordinates, where\n")
+root = SHARED / "AndariumHostingController.swift"
+replace_once(root, "        if screen != model.screen { model.screen = screen }\n",
+             "        if WholeScreenHold.keeps(model.screen, over: screen, inSession: model.phase.showsGuestDisplay) { return }\n"
+             "        if screen != model.screen { model.screen = screen }\n")
+replace_once(root, "            let defersBottom = SessionGestureDeferral.defersBottomEdge(\n"
+             "                phase: inputs.phase, sceneSize: inputs.sceneSize, screenSize: inputs.screenSize)\n",
+             "            let held = model.holdsWholeScreen && inputs.phase.showsGuestDisplay\n"
+             "            let defersBottom = held || SessionGestureDeferral.defersBottomEdge(\n"
+             "                phase: inputs.phase, sceneSize: inputs.sceneSize, screenSize: inputs.screenSize)\n")
+replace_once(LIVE / "GuestLayer.swift",
+             "                            .containerCornerOffset(SceneCoverage.cornerOffsetEdges(coversScreen: coversScreen), sizeToFit: true)\n",
+             "                            .containerCornerOffset(\n"
+             "                                SceneCoverage.cornerOffsetEdges(coversScreen: coversScreen || model.holdsWholeScreen),\n"
+             "                                sizeToFit: true)\n")
+
 # 12. Android's status bar follows this device: Wi-Fi or mobile data, and the battery to the percent.
 shutil.copy(HERE / "HostNetwork.swift", CORE / "HostNetwork.swift")
 shutil.copy(HERE / "BatteryEstimate.swift", CORE / "BatteryEstimate.swift")
@@ -466,6 +502,12 @@ replace_once(LIVE / "LiveRuntime.swift", "                IDroidSaver.shared.sta
              "                IDroidSaver.shared.start(self)\n                IDroidHostStatus.shared.start(self)\n")
 replace_once(LIVE / "LiveRuntime.swift", "        IDroidSaver.shared.stop()\n",
              "        IDroidSaver.shared.stop()\n        IDroidHostStatus.shared.stop()\n")
+
+shutil.copy(HERE / "IDroidCallWatch.swift", LIVE / "IDroidCallWatch.swift")
+replace_once(LIVE / "LiveRuntime.swift", "                IDroidHostStatus.shared.start(self)\n",
+             "                IDroidHostStatus.shared.start(self)\n                IDroidCallWatch.shared.start(self)\n")
+replace_once(LIVE / "LiveRuntime.swift", "        IDroidHostStatus.shared.stop()\n",
+             "        IDroidHostStatus.shared.stop()\n        IDroidCallWatch.shared.stop()\n")
 
 # 13. Small updates: the app comes without Android's system disk, downloads it once and keeps it.
 shutil.copy(HERE / "AndroidSystemStore.swift", CORE / "AndroidSystemStore.swift")

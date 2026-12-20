@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package com.idroid.helper;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -18,6 +21,11 @@ public final class Commands extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Listener listener = Listener.connected;
         String action = intent.getAction();
+        if ("com.idroid.helper.CALL".equals(action)) {
+            show(context, intent.getStringExtra("state"));
+            setResultData("idroid:call");
+            return;
+        }
         if (listener == null || action == null) {
             setResultData("idroid:notready");
             return;
@@ -39,6 +47,28 @@ public final class Commands extends BroadcastReceiver {
         } catch (RuntimeException problem) {
             setResultData("idroid:failed");
         }
+    }
+
+    /** The iPhone's own call: quiet, since iOS shows its banner over the same place. */
+    private static void show(Context context, String state) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        boolean rings = "ringing".equals(state);
+        if (!rings && !"talking".equals(state)) {
+            manager.cancel(1);
+            return;
+        }
+        manager.createNotificationChannel(
+                new NotificationChannel("call", "iPhone calls", NotificationManager.IMPORTANCE_LOW));
+        manager.notify(1, new Notification.Builder(context, "call")
+                .setSmallIcon(R.drawable.call)
+                .setContentTitle(rings ? "Incoming call on iPhone" : "On a call")
+                .setContentText(rings ? "Answer it in the banner at the top." : "The call is on this iPhone.")
+                .setOngoing(true)
+                .setShowWhen(!rings)
+                .setUsesChronometer(!rings)
+                .setWhen(System.currentTimeMillis())
+                .setTimeoutAfter(rings ? 120_000 : 6 * 3_600_000)
+                .build());
     }
 
     private static String words(Intent intent, String name) {

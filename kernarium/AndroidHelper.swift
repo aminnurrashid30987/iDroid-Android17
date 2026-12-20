@@ -2,6 +2,11 @@
 
 import Foundation
 
+/// A call of this device itself, as Android is to show it.
+public enum HostCall: String, Equatable, Sendable {
+    case none, ringing, talking
+}
+
 /// The small app in Android that hands a reply typed on iOS to the app it is
 /// for (`helper/`). iDroid talks to it with `am broadcast`, whose output
 /// carries the answer; words go as base64, so none of them can be a command.
@@ -34,6 +39,14 @@ public enum AndroidHelper {
     public static func replyCommand(key: String, text: String) -> String {
         "am broadcast -n \(package)/.Commands -a \(package).REPLY --es key \(coded(key)) --es text \(coded(text))"
     }
+
+    /// Shows this device's own call in Android's status bar, or takes it away.
+    public static func callCommand(_ call: HostCall) -> String {
+        "pm grant \(package) android.permission.POST_NOTIFICATIONS; "
+            + "am broadcast -n \(package)/.Commands -a \(package).CALL --es state \(call.rawValue)"
+    }
+
+    public static func tookCall(_ output: String) -> Bool { answer(in: output) == "call" }
 
     /// The keys `listCommand` printed, empty without the helper.
     public static func replyable(in output: String) -> Set<String> {

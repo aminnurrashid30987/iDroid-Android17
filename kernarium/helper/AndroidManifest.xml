@@ -2,9 +2,10 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.idroid.helper"
-    android:versionCode="4"
-    android:versionName="4">
+    android:versionCode="5"
+    android:versionName="5">
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:icon="@mipmap/phone_icon" android:label="iDroid Helper" android:allowBackup="false" android:hasCode="true">
         <service
             android:name=".Listener"

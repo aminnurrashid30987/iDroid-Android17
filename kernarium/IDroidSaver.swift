@@ -24,7 +24,10 @@ final class IDroidSaver {
     func start(_ runtime: LiveRuntime) {
         stop()
         self.runtime = runtime
-        task = Task { [weak self] in await self?.run() }
+        task = Task { [weak self] in
+            await self?.lightenMotion()
+            await self?.run()
+        }
         observer = NotificationCenter.default.addObserver(
             forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
         ) { _ in
@@ -39,6 +42,14 @@ final class IDroidSaver {
         observer = nil
         runtime = nil
         _ = kernarium_runtime_loader_set_idle_throttle(0)
+    }
+
+    /// Once, so that what the person sets in Android's own settings later stays.
+    private func lightenMotion() async {
+        let key = "idroid.lightMotion"
+        guard Self.isWanted, !UserDefaults.standard.bool(forKey: key), let runtime else { return }
+        let result = try? await runtime.operations.shell(BackgroundApps.lightMotionCommand, limit: .seconds(60))
+        if result?.exitCode == 0 { UserDefaults.standard.set(true, forKey: key) }
     }
 
     private func run() async {

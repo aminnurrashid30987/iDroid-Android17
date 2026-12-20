@@ -26,6 +26,24 @@
           "title": "Phone icon",
           "text": "The Phone app in Android takes the colours of your theme.",
           "symbol": "phone.fill"
+        },
+        {
+          "id": "idroid-own-calls",
+          "title": "Calls of this iPhone",
+          "text": "Android's status bar shows when this iPhone rings or is on a call. Answer in the banner at the top and stay in Android.",
+          "symbol": "phone.badge.waveform.fill"
+        },
+        {
+          "id": "idroid-rest-sooner",
+          "title": "Less battery",
+          "text": "Android rests sooner while you read, and sleeps lightly behind other apps. WhatsApp and Telegram stay awake. Changing apps in Android draws less, and apps you do not use wait in the background.",
+          "symbol": "leaf.fill"
+        },
+        {
+          "id": "idroid-always-whole",
+          "title": "The whole screen stays",
+          "text": "On iPhone, Android no longer moves to the safe area when you lock or unlock, or while it starts.",
+          "symbol": "iphone"
         }
       ]
     },
