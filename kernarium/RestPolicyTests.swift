@@ -18,9 +18,9 @@ struct RestPolicyTests {
 
     @Test func restsOnlyAfterAStillScreenWithoutTouches() {
         var policy = RestPolicy()
-        for second in 0..<15 { let rests1 = policy.read(reading(Double(second))); #expect(!rests1) }
-        for second in 15..<18 { let rests2 = policy.read(reading(Double(second))); #expect(!rests2) }
-        let rests3 = policy.read(reading(18)); #expect(rests3)
+        for second in 0..<8 { let rests1 = policy.read(reading(Double(second))); #expect(!rests1) }
+        for second in 8..<10 { let rests2 = policy.read(reading(Double(second))); #expect(!rests2) }
+        let rests3 = policy.read(reading(10)); #expect(rests3)
     }
 
     @Test func aTouchEndsIt() {
@@ -44,8 +44,8 @@ struct RestPolicyTests {
 
     @Test func aWarmDeviceRestsSooner() {
         var policy = RestPolicy()
-        for second in 5..<8 { let rests9 = policy.read(reading(Double(second), sooner: true)); #expect(!rests9) }
-        let rests10 = policy.read(reading(8, sooner: true)); #expect(rests10)
+        for second in 4..<6 { let rests9 = policy.read(reading(Double(second), sooner: true)); #expect(!rests9) }
+        let rests10 = policy.read(reading(6, sooner: true)); #expect(rests10)
     }
 
     @Test func aQuietLogIsAskedRarely() {
