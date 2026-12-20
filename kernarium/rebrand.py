@@ -363,6 +363,14 @@ replace_once(SHARED / "PerformanceSection.swift",
              "        Section {\n            Menu {\n                choice(limit: true,",
              "        Section {\n            IDroidSaverRow()\n            Menu {\n                choice(limit: true,")
 
+for name in ("AppTuneUp.swift", "AppTuneUpTests.swift"):
+    shutil.copy(HERE / name, (TESTS if "Tests" in name else CORE) / name)
+shutil.copy(HERE / "IDroidTuneUp.swift", LIVE / "IDroidTuneUp.swift")
+replace_once(LIVE / "LiveRuntime.swift", "                IDroidSaver.shared.start(self)\n",
+             "                IDroidSaver.shared.start(self)\n                IDroidTuneUp.shared.start(self)\n")
+replace_once(LIVE / "LiveRuntime.swift", "        IDroidSaver.shared.stop()\n",
+             "        IDroidSaver.shared.stop()\n        IDroidTuneUp.shared.stop()\n")
+
 # 10. iDroid's own version and notes, and where its updates are: release.json is the one place for both.
 release = json.loads(read(HERE / "release.json"))
 replace_once(project, '"CURRENT_PROJECT_VERSION": "20"', f'"CURRENT_PROJECT_VERSION": "{release["build"]}"')

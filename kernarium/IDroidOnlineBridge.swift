@@ -84,7 +84,7 @@ final class IDroidOnlineBridge {
         // Android plays a video or music in front.
         let media = pause.mediaState
         UIApplication.shared.isIdleTimerDisabled = pause.phase == .foreground
-            && media.session?.isPlaying == true && media.output.stream == .running
+            && (media.session?.isPlaying == true && media.output.stream == .running || IDroidTuneUp.holdsScreen)
         // While Android's own media plays, its sound keeps iDroid running.
         if pause.isOnlineInSilence {
             if player?.isPlaying == true {

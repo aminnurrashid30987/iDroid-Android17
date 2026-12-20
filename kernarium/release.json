@@ -36,7 +36,7 @@
         {
           "id": "idroid-rest-sooner",
           "title": "Less battery",
-          "text": "Android rests sooner while you read, and sleeps lightly behind other apps. WhatsApp and Telegram stay awake. Changing apps in Android draws less, and apps you do not use wait in the background.",
+          "text": "Android rests sooner while you read, and sleeps lightly behind other apps. WhatsApp and Telegram stay awake. Changing apps in Android draws less, and apps you do not use wait in the background. While this iPhone or iPad charges and nobody touches it, Android compiles your apps so that they need less power later; the screen can stay on for up to 15 minutes.",
           "symbol": "leaf.fill"
         },
         {
