@@ -88,6 +88,13 @@ final class IDroidHostStatus {
         return .cellular(radio ?? (radios?.count == 1 ? radios?.values.first : nil))
     }
 
+    /// The percent iOS itself shows, from the person's shortcut.
+    func match(_ level: Int) {
+        BatteryReading.install()
+        readBattery()
+        if battery.match(level, now: Date.now.timeIntervalSinceReferenceDate) { readBattery() }
+    }
+
     private func readBattery() {
         let device = UIDevice.current
         device.isBatteryMonitoringEnabled = true

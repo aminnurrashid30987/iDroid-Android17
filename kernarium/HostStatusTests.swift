@@ -36,13 +36,13 @@ import Testing
         var battery = BatteryEstimate()
         let first = battery.read(reported: 50, exact: nil, power: .discharging, now: 0)
         let crossed = battery.read(reported: 45, exact: nil, power: .discharging, now: 1_000)
-        let held = battery.read(reported: 45, exact: nil, power: .discharging, now: 1_500)
+        let held = battery.read(reported: 45, exact: nil, power: .discharging, now: 1_250)
         let again = battery.read(reported: 40, exact: nil, power: .discharging, now: 2_000)
         let later = battery.read(reported: 40, exact: nil, power: .discharging, now: 2_450)
         let late = battery.read(reported: 40, exact: nil, power: .discharging, now: 9_000)
         #expect(first == 50)
         #expect(crossed == 47)
-        #expect(held == 47)
+        #expect(held == 46)
         #expect(again == 42)
         #expect(later == 40)
         #expect(late == 38)
@@ -80,6 +80,24 @@ import Testing
         #expect(fine == 46)
         #expect(round == 45)
         #expect(wrong == 45)
+    }
+
+    @Test func theShortcutsPercentIsTakenWhereItAgrees() {
+        var battery = BatteryEstimate()
+        let early = battery.match(43, now: 0)
+        let middle = battery.read(reported: 45, exact: nil, power: .discharging, now: 0)
+        let waits = battery.read(reported: 45, exact: nil, power: .discharging, now: 900)
+        let taken = battery.match(47, now: 1_000)
+        let matched = battery.read(reported: 45, exact: nil, power: .discharging, now: 1_001)
+        let later = battery.read(reported: 45, exact: nil, power: .discharging, now: 1_500)
+        let refused = battery.match(60, now: 1_600)
+        #expect(!early)
+        #expect(middle == 45)
+        #expect(waits == 45)
+        #expect(taken)
+        #expect(matched == 47)
+        #expect(later == 45)
+        #expect(!refused)
     }
 
     @Test func preciseReadingsAndTheEndsStand() {

@@ -1,9 +1,34 @@
 {
-  "version": "1.3.2",
-  "build": 22,
+  "version": "1.3.3",
+  "build": 23,
   "date": "2026-12-20",
-  "summary": "New: Android's status bar shows mobile data or Wi-Fi as this device uses it, and a closer battery percentage. Also in this version: reply to Android messages from iOS notifications, and call numbers in Android with the iPhone's own SIM. Save battery rests Android while nobody is using it, notifications are checked with less work, and iDroid tells you when a newer version is out. Fixed: Android moving below the camera after a short stall with Whole screen on.",
+  "summary": "Updates are small from now on: iDroid downloads Android's system files once (1.1 GB, after this update) and keeps them. Also: a closer battery percentage, exact with a shortcut, and a Phone icon in Android that follows the theme.",
   "whatsNew": [
+    {
+      "build": 23,
+      "version": "1.3.3 (23)",
+      "date": "2026-12-20",
+      "entries": [
+        {
+          "id": "idroid-small-updates",
+          "title": "Small updates",
+          "text": "iDroid keeps Android's system files on this device, so an update no longer brings them again. Your apps and data in Android stay as they are.",
+          "symbol": "arrow.down.circle.fill"
+        },
+        {
+          "id": "idroid-battery-shortcut",
+          "title": "Exact battery percentage",
+          "text": "In Shortcuts, make an automation for when iDroid is opened: Get Battery Level, then Match Battery Percentage.",
+          "symbol": "battery.75percent"
+        },
+        {
+          "id": "idroid-phone-icon",
+          "title": "Phone icon",
+          "text": "The Phone app in Android takes the colours of your theme.",
+          "symbol": "phone.fill"
+        }
+      ]
+    },
     {
       "build": 22,
       "version": "1.3.2 (22)",

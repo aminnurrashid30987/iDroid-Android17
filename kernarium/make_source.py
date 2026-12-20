@@ -35,7 +35,7 @@ versions.insert(0, {
 })
 notes = {build: {"notesURL": f"https://github.com/{REPO}/releases/tag/{tag}"}, **notes}
 description = ("Runs Android (LineageOS 24) on iPhone and iPad. An unofficial modified version of Andarium by "
-               "imxieyi, GPL-2.0-or-later.")
+               "imxieyi.")
 target.write_text(json.dumps({
     "name": "iDroid",
     "identifier": "com.idroid.android17.source",

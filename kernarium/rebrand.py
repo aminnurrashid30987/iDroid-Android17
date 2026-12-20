@@ -461,12 +461,44 @@ shutil.copy(HERE / "HostNetwork.swift", CORE / "HostNetwork.swift")
 shutil.copy(HERE / "BatteryEstimate.swift", CORE / "BatteryEstimate.swift")
 shutil.copy(HERE / "HostStatusTests.swift", TESTS / "HostStatusTests.swift")
 shutil.copy(HERE / "IDroidHostStatus.swift", LIVE / "IDroidHostStatus.swift")
+shutil.copy(HERE / "IDroidBatteryIntent.swift", LIVE / "IDroidBatteryIntent.swift")
 replace_once(LIVE / "LiveRuntime.swift", "                IDroidSaver.shared.start(self)\n",
              "                IDroidSaver.shared.start(self)\n                IDroidHostStatus.shared.start(self)\n")
 replace_once(LIVE / "LiveRuntime.swift", "        IDroidSaver.shared.stop()\n",
              "        IDroidSaver.shared.stop()\n        IDroidHostStatus.shared.stop()\n")
 
-# 13. Icon.
+# 13. Small updates: the app comes without Android's system disk, downloads it once and keeps it.
+shutil.copy(HERE / "AndroidSystemStore.swift", CORE / "AndroidSystemStore.swift")
+shutil.copy(HERE / "AndroidSystemStoreTests.swift", TESTS / "AndroidSystemStoreTests.swift")
+shutil.copy(HERE / "IDroidSystem.swift", SHARED / "IDroidSystem.swift")
+replace_once(LIVE / "AppEntry.swift",
+             "        let systemFolder = bundle.resourceURL?.appendingPathComponent(SystemFolder.name)\n",
+             "        let systemFolder = IDroidSystem.folder(\n"
+             "            bundled: bundle.resourceURL?.appendingPathComponent(SystemFolder.name))\n")
+app = SHARED / "AndariumApp.swift"
+replace_once(app, "    static let shared = AndariumProcess()\n",
+             "    static let shared = AndariumProcess()\n"
+             "    /// Whether the model stands: Shortcuts can ask for it before any scene does.\n"
+             "    private(set) static var isMade = false\n")
+replace_once(app, "    private init() {\n        entry = AppEntry.fromArguments()\n",
+             "    private init() {\n        Self.isMade = true\n        entry = AppEntry.fromArguments()\n")
+replace_once(app, "        guard window == nil else { return }\n        let process = AndariumProcess.shared\n",
+             "        guard window == nil else { return }\n"
+             "        if IDroidSystem.isMissing, let store = IDroidSystem.store {\n"
+             "            let window = UIWindow(windowScene: scene)\n"
+             "            window.rootViewController = UIHostingController(rootView: IDroidSystemView(store: store) { [weak self] in\n"
+             "                guard !AndariumProcess.isMade else { return false }\n"
+             "                self?.window = nil\n"
+             "                self?.connect(scene)\n"
+             "                return true\n"
+             "            })\n"
+             "            self.window = window\n"
+             "            window.makeKeyAndVisible()\n"
+             "            return\n"
+             "        }\n"
+             "        let process = AndariumProcess.shared\n")
+
+# 14. Icon.
 icon = ROOT / "Andarium/Andarium/Shared/DuskJade.icon"
 shutil.rmtree(icon)
 shutil.copytree(HERE / "iDroid.icon", icon)

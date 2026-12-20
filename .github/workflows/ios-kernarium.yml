@@ -59,6 +59,16 @@ jobs:
           sha=$(sed -n 's/^IPA_SHA=//p' kernarium/build-app.sh)
           curl -fsSL --retry 3 -o asal.ipa "$url"
           echo "$sha  asal.ipa" | sha256sum -c -
+          # Android's system disk, once for each system: the app asks for it by this name.
+          folder=Payload/Andarium.app/andarium-system/guest
+          disk=$(unzip -p asal.ipa "$folder/partition-layout.json" | jq -r .system_disk.sha256)
+          system="idroid-system-${disk:0:12}"
+          if ! gh release view "$system" > /dev/null 2>&1; then
+            unzip -p asal.ipa "$folder/system.img" > system.img
+            echo "$disk  system.img" | sha256sum -c -
+            gh release create "$system" system.img --target "$GITHUB_SHA" --latest=false --title "Android system files" \
+              --notes "iDroid downloads this file once. It is the unchanged system image of Andarium 1.3 by imxieyi (https://github.com/imxieyi/Kernarium)."
+          fi
           version=$(jq -r .version kernarium/release.json)
           build=$(jq -r .build kernarium/release.json)
           ipa="iDroid-$version-$build.ipa"

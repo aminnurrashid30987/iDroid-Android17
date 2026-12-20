@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """usage: repack.py ORIGINAL.ipa app-kecil.zip OUTPUT.ipa
 
-The built app, plus the Frameworks and system image of the official IPA.
+The built app, plus the Frameworks and the small system files of the official IPA. The system disk
+stays out: the app downloads it once from the release that the workflow makes of it.
 Modes are kept, as the sideloading tool signs what it finds.
 """
 import shutil
@@ -11,6 +12,7 @@ import zipfile
 original, small, output = sys.argv[1:4]
 APP = "Payload/Andarium.app/"
 HEAVY = (APP + "Frameworks/", APP + "andarium-system/")
+DISK = APP + "andarium-system/guest/system.img"
 
 
 def copy(source, item, target):
@@ -36,7 +38,7 @@ with zipfile.ZipFile(output, "w", compresslevel=1) as target:
             seen.add(item.filename)
     with zipfile.ZipFile(original) as source:
         for item in source.infolist():
-            if item.filename.startswith(HEAVY) and item.filename not in seen:
+            if item.filename.startswith(HEAVY) and item.filename not in seen and item.filename != DISK:
                 copy(source, item, target)
                 seen.add(item.filename)
 print(len(seen), "entries")

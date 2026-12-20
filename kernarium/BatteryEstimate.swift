@@ -2,20 +2,23 @@
 
 /// iOS gives apps the battery in steps of 5 % (since iOS 17), while its own
 /// status bar shows every percent. The moment a step changes tells the percent
-/// itself, and the time between two steps how fast it goes: what is between is
-/// estimated from those, and never leaves the step iOS reports.
+/// itself, the person's shortcut may tell it too, and the time between two
+/// steps how fast it goes: what is between is estimated from those, and never
+/// leaves the step iOS reports.
 public struct BatteryEstimate: Sendable {
-    public enum Power: Equatable, Sendable {
+    public enum Power: Hashable, Sendable {
         case discharging, charging, full
     }
 
     private var step: Int?
     private var power: Power?
     private var anchor = (level: 0, time: 0.0)
+    /// Whether the anchor is a percent that was known, and not a step's middle.
+    private var isKnown = false
     /// When the last step changed under the same power.
     private var edge: Double?
-    /// Percent a second.
-    private var rate = 0.0
+    /// Percent a second: a usual speed until two steps have told the real one.
+    private var rates: [Power: Double] = [.discharging: 1.0 / 240, .charging: 1.0 / 100]
     private var exactIsFine = false
 
     public init() {}
@@ -25,26 +28,27 @@ public struct BatteryEstimate: Sendable {
     public mutating func read(reported: Int, exact: Int?, power: Power, now: Double) -> Int {
         guard (0...100).contains(reported) else { return reported }
         if reported % 5 != 0 {
-            self = BatteryEstimate()
+            step = nil
+            self.power = nil
+            edge = nil
+            isKnown = false
             return reported
         }
-        let range = max(0, reported - 2)...min(100, reported + 2)
+        let range = Self.range(of: reported)
         let shown = step == nil ? reported : estimate(at: now)
         if power != self.power {
-            // The old speed says nothing about the new direction.
             edge = nil
-            rate = 0
             anchor = (clamped(shown, range), now)
         } else if let step, step != reported {
-            let forward = power == .charging ? 5 : -5
-            if reported - step == forward {
-                if let edge, now > edge { rate = 5 / (now - edge) }
+            if reported - step == (power == .charging ? 5 : -5) {
+                if let edge, now > edge { rates[power] = 5 / (now - edge) }
                 edge = now
                 anchor = (power == .charging ? range.lowerBound : range.upperBound, now)
+                isKnown = true
             } else {
                 edge = nil
-                rate = 0
                 anchor = (reported, now)
+                isKnown = false
             }
         }
         step = reported
@@ -53,6 +57,7 @@ public struct BatteryEstimate: Sendable {
             if exact % 5 != 0 { exactIsFine = true }
             if exactIsFine {
                 anchor = (exact, now)
+                isKnown = true
                 return exact
             }
         }
@@ -60,9 +65,23 @@ public struct BatteryEstimate: Sendable {
         return clamped(estimate(at: now), range)
     }
 
+    /// The percent as iOS's own status bar has it now. Taken only where it
+    /// agrees with the step iOS reports; `read` comes before it.
+    public mutating func match(_ level: Int, now: Double) -> Bool {
+        guard let step, (step - 3...step + 3).contains(level), (0...100).contains(level) else { return false }
+        anchor = (level, now)
+        isKnown = true
+        return true
+    }
+
     private func estimate(at now: Double) -> Int {
+        guard isKnown, let power, let rate = rates[power] else { return anchor.level }
         let moved = Int(min(5, max(0, now - anchor.time) * rate))
         return power == .charging ? anchor.level + moved : anchor.level - moved
+    }
+
+    private static func range(of step: Int) -> ClosedRange<Int> {
+        max(0, step - 2)...min(100, step + 2)
     }
 
     private func clamped(_ level: Int, _ range: ClosedRange<Int>) -> Int {

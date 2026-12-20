@@ -24,7 +24,7 @@ git -C "$WORK/src" checkout -q FETCH_HEAD
 python3 "$HERE/rebrand.py" "$WORK/src"
 
 # The pause policy and the notification list, on the Mac itself.
-swift test --package-path "$WORK/src/Andarium/AndariumCore" --filter 'PauseMedia|PauseOnline|PauseKept|MediaModel|MediaRule|AndroidNotificationList|RestPolicy|AndroidHelper|EdgesLinkTests|EdgesAskAgain|EdgesAreaRule|HostNetwork|BatteryEstimate'
+swift test --package-path "$WORK/src/Andarium/AndariumCore" --filter 'PauseMedia|PauseOnline|PauseKept|MediaModel|MediaRule|AndroidNotificationList|RestPolicy|AndroidHelper|EdgesLinkTests|EdgesAskAgain|EdgesAreaRule|HostNetwork|BatteryEstimate|AndroidSystemStore'
 
 XC="$WORK/src/.build/kernarium-xcframeworks"
 mkdir -p "$XC"
@@ -33,6 +33,8 @@ for f in "$BASE"/Frameworks/*.framework; do
   xcodebuild -create-xcframework -framework "$f" -output "$XC/$n.xcframework"
 done
 cp -R "$BASE/andarium-system" "$WORK/src/.build/andarium-system"
+# The app has the rest of the system and downloads this once (AndroidSystemStore).
+rm "$WORK/src/.build/andarium-system/guest/system.img"
 
 xcodebuild -project "$WORK/src/Andarium/Andarium.xcodeproj" -scheme Andarium -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$WORK/dd" \

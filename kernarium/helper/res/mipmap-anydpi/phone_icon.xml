@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/holo_green_dark" />
+    <background android:drawable="@color/icon_back" />
     <foreground android:drawable="@drawable/phone" />
     <monochrome android:drawable="@drawable/phone" />
 </adaptive-icon>
