@@ -41,7 +41,3 @@ the official Andarium 1.3 IPA. `kernarium/repack.py` then puts those parts back:
 The version, the build number and the notes of a release are in `kernarium/release.json`. Running the
 workflow by hand with `publish` makes a GitHub release of the whole IPA and puts it in `source.json`,
 the AltStore source that iDroid reads for its update notice.
-
-## License
-
-GPL-2.0-or-later, as the original.
