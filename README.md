@@ -28,9 +28,8 @@ named in `kernarium/build-app.sh`.
 
 Thank you to imxieyi and everyone who worked on Andarium: iDroid would not exist without their work.
 
-Questions about iDroid, or a concern about credit, the license or anything published here, from the author of
-Andarium or from anyone else: please open an [issue](https://github.com/aminnurrashid30987/iDroid-Android17/issues)
-in this repository, and we will look into it.
+Questions are welcome, from the author of Andarium or from anyone else: please open an
+[issue](https://github.com/aminnurrashid30987/iDroid-Android17/issues) in this repository.
 
 ## Build
 
