@@ -1,9 +1,22 @@
 {
-  "version": "1.3.3",
-  "build": 23,
-  "date": "2026-12-20",
-  "summary": "Updates are small from now on: iDroid downloads Android's system files once (1.1 GB, after this update) and keeps them. Also: a closer battery percentage, exact with a shortcut, and a Phone icon in Android that follows the theme.",
+  "version": "1.3.4",
+  "build": 24,
+  "date": "2026-12-21",
+  "summary": "Google contacts and calendars sync: iDroid gives Google's sync the permissions it needs.",
   "whatsNew": [
+    {
+      "build": 24,
+      "version": "1.3.4 (24)",
+      "date": "2026-12-21",
+      "entries": [
+        {
+          "id": "idroid-google-sync",
+          "title": "Google sync",
+          "text": "Contacts and calendars from your Google account sync in Android: iDroid gives Google's sync the permissions it needs at each start.",
+          "symbol": "person.crop.circle.badge.checkmark"
+        }
+      ]
+    },
     {
       "build": 23,
       "version": "1.3.3 (23)",

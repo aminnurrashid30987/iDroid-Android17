@@ -42,6 +42,7 @@ final class IDroidOnlineBridge {
             Task { [weak self] in await self?.watch() },
             Task { [weak self] in await self?.servePhone() },
             Task { [weak self] in await self?.limitApps() },
+            Task { [weak self] in await self?.allowGoogleSync() },
         ]
         func observe(_ name: Notification.Name, _ body: @escaping @MainActor (IDroidOnlineBridge) -> Void) {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -195,6 +196,19 @@ final class IDroidOnlineBridge {
         let result = try? await runtime.operations.shell(command, limit: .seconds(120))
         print("iDroid: helper \(result?.exitCode == 0 ? "ready" : "not installed")")
         return result?.exitCode == 0
+    }
+
+    /// Google's sync of contacts and calendars gets Android's permissions, once Android has settled.
+    private func allowGoogleSync() async {
+        for _ in 0..<3 {
+            try? await Task.sleep(for: .seconds(45))
+            guard let runtime, runtime.pause.guestCanBeAsked else { continue }
+            let result = try? await runtime.operations.shell(GoogleSync.grantCommand, limit: .seconds(60))
+            if result?.exitCode == 0 {
+                print("iDroid: Google sync permissions given")
+                return
+            }
+        }
     }
 
     /// Some time after each leave, the apps that are not for chat go to rest. A short look at another
