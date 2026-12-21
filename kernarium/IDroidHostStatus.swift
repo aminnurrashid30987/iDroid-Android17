@@ -57,9 +57,20 @@ final class IDroidHostStatus {
         var shown: HostNetwork?
         var before: HostNetwork?
         var turn = 0
+        var told: HostLook?
         while !Task.isCancelled {
             if turn % 20 == 0 { readBattery() }
             turn += 1
+            if let runtime, runtime.pause.phase == .foreground, runtime.pause.guestCanBeAsked {
+                let look = HostLook(
+                    dark: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.traitCollection.userInterfaceStyle == .dark,
+                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                if let command = look.command(after: told),
+                   let result = try? await runtime.operations.shell(command, limit: .seconds(30)),
+                   result.exitCode == 0 {
+                    told = look
+                }
+            }
             if let runtime, runtime.pause.phase == .foreground, runtime.pause.guestCanBeAsked, let now = network {
                 // A phone between two cells changes its mind: twice the same first.
                 let isSteady = shown == nil || before?.looksLike(now) == true

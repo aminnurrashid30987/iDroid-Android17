@@ -363,7 +363,7 @@ replace_once(SHARED / "PerformanceSection.swift",
              "        Section {\n            Menu {\n                choice(limit: true,",
              "        Section {\n            IDroidSaverRow()\n            Menu {\n                choice(limit: true,")
 
-for name in ("AppTuneUp.swift", "AppTuneUpTests.swift", "GoogleSync.swift", "GoogleSyncTests.swift"):
+for name in ("AppTuneUp.swift", "AppTuneUpTests.swift", "GoogleSync.swift", "GoogleSyncTests.swift", "HostLook.swift", "HostLookTests.swift"):
     shutil.copy(HERE / name, (TESTS if "Tests" in name else CORE) / name)
 shutil.copy(HERE / "IDroidTuneUp.swift", LIVE / "IDroidTuneUp.swift")
 replace_once(LIVE / "LiveRuntime.swift", "                IDroidSaver.shared.start(self)\n",
