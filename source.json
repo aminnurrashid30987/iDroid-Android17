@@ -16,6 +16,15 @@
       "iconURL": "https://raw.githubusercontent.com/aminnurrashid30987/iDroid-Android17/main/icon.png",
       "versions": [
         {
+          "version": "1.3.4",
+          "buildVersion": "24",
+          "date": "2026-12-21",
+          "localizedDescription": "Google contacts and calendars sync: iDroid gives Google's sync the permissions it needs.",
+          "downloadURL": "https://github.com/aminnurrashid30987/iDroid-Android17/releases/download/idroid-1.3.4-24/iDroid-1.3.4-24.ipa",
+          "size": 200415678,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.3.3",
           "buildVersion": "23",
           "date": "2026-12-20",
@@ -42,6 +51,9 @@
     "apps": {
       "com.idroid.android17": {
         "versions": {
+          "24": {
+            "notesURL": "https://github.com/aminnurrashid30987/iDroid-Android17/releases/tag/idroid-1.3.4-24"
+          },
           "23": {
             "notesURL": "https://github.com/aminnurrashid30987/iDroid-Android17/releases/tag/idroid-1.3.3-23"
           },
