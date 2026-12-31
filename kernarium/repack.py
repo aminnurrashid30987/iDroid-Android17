@@ -5,8 +5,11 @@ The built app, plus the Frameworks and the small system files of the official IP
 stays out: the app downloads it once from the release that the workflow makes of it.
 Modes are kept, as the sideloading tool signs what it finds.
 """
+from contextlib import contextmanager
+from pathlib import Path
 import shutil
 import sys
+import tempfile
 import zipfile
 
 original, small, output = sys.argv[1:4]
@@ -28,7 +31,19 @@ def copy(source, item, target):
         shutil.copyfileobj(reader, writer, 1 << 20)
 
 
-with zipfile.ZipFile(output, "w", compresslevel=1) as target:
+@contextmanager
+def staged_archive(destination):
+    if destination.exists() and any(destination.samefile(src) for src in (original, small)):
+        sys.exit("output must be different from both input archives")
+    # Stage beside the destination so replacement stays on the same filesystem.
+    with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
+        staged = Path(folder) / "app.ipa"
+        with zipfile.ZipFile(staged, "w", compresslevel=1) as archive:
+            yield archive
+        staged.replace(destination)
+
+
+with staged_archive(Path(output)) as target:
     seen = set()
     with zipfile.ZipFile(small) as source:
         for item in source.infolist():
